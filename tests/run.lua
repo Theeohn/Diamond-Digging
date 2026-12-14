@@ -1,0 +1,147 @@
+-- Diamond Digging headless suite.
+--
+-- Runs inside a gen1recomp checkout with the mod at mods/diamond_digging:
+--
+--   luajit mods/diamond_digging/tests/run.lua
+--
+-- 1. The DS readers against data built in (no ROM): bit fields, a NARC, the
+--    4x4-compressed texture decoder.
+-- 2. The mod booted on FireRed and LeafGreen through the engine's own modkit
+--    loader and sandbox, checking every engine seam it patches.
+-- 3. With a Platinum dump at mods/diamond_digging/baseroms/platinum.nds (the
+--    launcher puts it there), the full build through mod.imports and
+--    mod.cache, the way the game runs it, and the world it loads.
+
+package.path = "./?.lua;./?/init.lua;" .. package.path
+love = love or require("tests.love_stub")
+
+local MOD = "mods/diamond_digging"
+local H = dofile(MOD .. "/tests/harness.lua")
+local passed, failed = 0, 0
+local function check(cond, label)
+  if cond then passed = passed + 1 else failed = failed + 1; print("FAIL  " .. label) end
+end
+local function eq(a, b, label)
+  check(a == b, label .. "  (got " .. tostring(a) .. ", want " .. tostring(b) .. ")")
+end
+
+-- ------------------------------------------------------------------ 1
+local Bin, Nds, N3 = H.need("rom/bin"), H.need("rom/nds"), H.need("rom/nitro3d")
+eq(Bin.bits(0xf806, 1, 1), 1, "bits")
+eq(Bin.sbits(0x3ff, 0, 10), -1, "signed bits")
+local r, g, b = Bin.rgb555(0x7fff)
+check(r == 255 and g == 255 and b == 255, "rgb555 white")
+
+-- a two-member NARC built by hand
+local function u16(n) return string.char(n % 256, math.floor(n / 256) % 256) end
+local function u32(n) return u16(n % 65536) .. u16(math.floor(n / 65536)) end
+
+local fat = "BTAF" .. u32(12 + 16) .. u32(2) .. u32(0) .. u32(3) .. u32(4) .. u32(9)
+local fnt = "BTNF" .. u32(16) .. u32(4) .. u32(0x10000)
+local img = "GMIF" .. u32(8 + 12) .. "abc\255" .. "defgh\255\255\255"
+local narc = "NARC" .. u16(0xfffe) .. u16(0x100) .. u32(16 + #fat + #fnt + #img) .. u16(16) .. u16(3) .. fat .. fnt .. img
+local n = Nds.narcFromString(narc, "test")
+eq(n.count, 2, "narc count")
+eq(n.member(1), "defgh", "narc member")
+
+-- 4x4 compressed: one block, mode 2 (four palette colours)
+local set = {
+  reader = Bin.reader(u32(0x1b) .. u16(0x8000) .. u16(0x001f) .. u16(0x03e0) .. u16(0x7c00) .. u16(0x7fff), "4x4"),
+}
+local tex = { width = 4, height = 4, format = 5, offset = 0, index = 4 }
+local rgba = N3.decode(set, tex, { offset = 6 })
+eq(#rgba, 64, "4x4 size")
+eq(rgba:byte(1), 255, "4x4 texel 0 index 3 is white (r)")
+eq(rgba:byte(7), 255, "4x4 texel 1 index 2 is blue (b)")
+eq(rgba:byte(5), 0, "4x4 texel 1 has no red")
+
+-- ------------------------------------------------------------------ 2
+require("tests.modkit")
+local Sdk = require("tests.modkit.sdk")
+local ffi = require("ffi")
+-- what the game's LÖVE has and the test stub lacks
+love.data = love.data or {}
+love.data.pack = love.data.pack or function(_, _, ...)
+  local nums = { ... }
+  local buf = ffi.new("float[?]", #nums)
+  for i = 1, #nums do buf[i - 1] = nums[i] end
+  return ffi.string(buf, #nums * 4)
+end
+love.data.hash = love.data.hash or function() error("no hash in tests") end
+love.timer = love.timer or {}
+love.timer.getTime = love.timer.getTime or os.clock
+
+local runs = {}
+for _, version in ipairs({ "firered", "leafgreen" }) do
+  local GameVersion = require("src.core.GameVersion")
+  if GameVersion.set then pcall(GameVersion.set, version) end
+  local ok, res = pcall(Sdk.loadMod, MOD, { generation = 3, data = Sdk.gen3Data() })
+  check(ok, version .. ": loader ran (" .. tostring(not ok and res or "") .. ")")
+  if ok then
+    for _, e in ipairs(res.errors or {}) do print("LOAD ERROR", version, e) end
+    eq(#(res.errors or {}), 0, version .. ": no load errors")
+    local ex = res.loader.exports.diamond_digging
+    check(type(ex) == "table" and ex.assets ~= nil, version .. ": exports")
+    runs[version] = { res = res, ex = ex }
+    -- the seams it patches
+    local Items = require("src.core.game3.items_data")
+    eq(Items.info("MINING_TOOLS").name, "Mining Tools", version .. ": key item")
+    -- a 0.4.0 save's DIAMOND_DIGGING comes back as MINING_TOOLS, once
+    local Bag = require("src.core.game3.bag")
+    local old = Bag.new()
+    old.pockets.KEY_ITEMS = { { id = "DIAMOND_DIGGING", qty = 1 }, { id = "MINING_TOOLS", qty = 1 } }
+    -- the rename runs before the engine's own migrate, which needs the
+    -- item data pack this headless run doesn't have
+    pcall(Bag.migrate, old)
+    local keys = old.pockets.KEY_ITEMS
+    check(#keys == 1 and keys[1].id == "MINING_TOOLS" and keys[1].qty == 1,
+      version .. ": old key item id carried over")
+    -- the 3D pipeline is registered, off until the player is down there
+    local Pipelines = require("src.render.Pipelines")
+    Pipelines.install(res.data)
+    Pipelines.applyOptions({})
+    local found
+    for _, e in ipairs(Pipelines.list()) do if e.def.label == "UNDERGROUND" then found = e end end
+    check(found ~= nil and found.def.gen3 == true and found.def.keepTilt == true and found.def.actors == "mod", version .. ": pipeline registered")
+    check(found and Pipelines.level(found.id) == 0, version .. ": pipeline off on the surface")
+    res.release()
+  end
+end
+
+-- ------------------------------------------------------------------ 3
+local run = runs.firered
+local romThere = io.open(MOD .. "/baseroms/platinum.nds", "rb")
+if romThere then romThere:close() end
+if run and run.ex and romThere then
+  local A = run.ex.assets
+  eq(A.state, "building", "build starts on load")
+  local t0 = os.clock()
+  local guard = 0
+  while A.state == "building" and guard < 100000 do A.pump(0.05); guard = guard + 1 end
+  eq(A.state, "ready", "build finished (" .. tostring(A.message) .. ")")
+  print(("built in %.2fs; %s"):format(os.clock() - t0, A.index and A.index.game or "?"))
+  if A.index then
+    eq(A.index.map.width, 480, "map width")
+    eq(#A.index.map.land, 225, "map chunks")
+    local goods = 0
+    for _ in pairs(A.index.goods) do goods = goods + 1 end
+    eq(goods, 138, "goods")
+    check(#(A.collision() or "") == 480 * 480, "collision")
+    -- a second check finds the cache current
+    A.state = "missing"
+    eq(A.check(), "ready", "cache reused")
+    -- the two field maps, built the way the game builds them
+    local U = H.need("core").new({ id = "diamond_digging" }, H.need("data"))
+    local okW = U:world(A)
+    check(okW, "world from cache")
+    check(#U.regions >= 3 and U.cynthia ~= nil and #U.vendors == 20, "regions, Cynthia and 20 traders")
+    local ex = run.ex
+    check(type(ex.ui) == "table" and type(ex.ui.kit) == "function", "explorer kit exported")
+    check(type(ex.mining) == "table" and type(ex.mining.tap) == "function", "mining exported")
+  end
+else
+  print("build: skipped (no " .. MOD .. "/baseroms/platinum.nds)")
+end
+
+print(("%d passed, %d failed"):format(passed, failed))
+if failed > 0 then os.exit(1) end
