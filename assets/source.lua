@@ -1,1 +1,0 @@
-return {["rom"]="Pokemon Diamond USA Revision 5",["graphics"]="Extracted from the user-supplied ROM; not generated replacements",["mapMatrix"]=2,["area"]=2,["landModels"]={561,562,563,564,565,566,567,568,569,570,571,572,573,574,575,576}}
