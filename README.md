@@ -1,251 +1,162 @@
-# Diamond Underground — FireRed (single-player beta 0.3.18)
+# Diamond Digging
 
-## Fixes in 0.3.18
+The Sinnoh Underground in **FireRed** and **LeafGreen**, for the
+[Gen1Recomp Deluxe project](https://github.com/bryanthaboi/gen1recomp). Buy
+Diamond Digging at a PokéMart, use it from the Bag, and dig shining walls for
+spheres, fossils and stones, trade with the Hikers down there, decorate a
+Secret Base, and take on Cynthia.
 
-- Cynthia and the player now draw in position order: the character farther
-  down the screen appears in front, including during walking animations.
+Everything the Underground draws (the tunnels, the 138 Secret Base goods, the
+mining board and its buried treasure, the dig effects, the radar and Cynthia
+herself) is read from **your own Pokémon Platinum dump** the first time the
+mod starts. Nothing from the games ships with the mod.
 
-## Fixes in 0.3.17
+**Status: 0.4.0.** Needs gen1recomp 0.4.12 or newer. What's new is in
+[CHANGELOG.md](CHANGELOG.md).
 
-- The player now draws in front of Cynthia when standing below her to talk.
+## What you need
 
-## Fixes in 0.3.16
+- gen1recomp 0.4.12 or newer, with FireRed or LeafGreen imported.
+- A Pokémon Platinum `.nds` dump. US Platinum (either revision) is checked
+  file by file against the known dump; other regions are used as they are.
 
-- Corrected Cynthia's foreground sprite scale. She now renders at the intended
-  FireRed-sized dimensions while retaining the opaque foreground rendering.
+## Install
 
-## Fixes in 0.3.15
+1. In the game's launcher, use **Import mod .zip** (or drag
+   `diamond_digging-0.4.0.zip` onto the game window). Or unzip it into a
+   `diamond_digging` folder inside the game's `mods` folder.
+2. The mod asks for **Pokemon Platinum (.nds)** in its imports. Pick your
+   dump. The launcher copies it into the mod's own `baseroms/` folder.
+3. Enable **Diamond Digging** for FireRed or LeafGreen (Mod Manager, `F10`).
 
-- Cynthia is now rendered in a separate foreground field-character pass, so
-  Underground mesh depth and cave shading cannot show through her lower body.
-- Her field sprite is scaled to match FireRed's player sprite more closely.
+The first time the game starts with the mod, it builds the Underground from
+your dump into the mod's cache, a few milliseconds each frame. It takes about
+a second of work in total, so it's normally finished while you're still on the
+title screen. If you use Diamond Digging before it's done, the game tells you
+how far along it is. After that it loads from the cache. It builds again only
+if you import a different dump or install a new Diamond Digging.
 
-## Changes in 0.3.14
+### Coming from Diamond Underground - FireRed (0.3.x)
 
-- Cynthia now uses the supplied four-direction FireRed-style overworld sprite
-  set, with a transparent background.
-- When spoken to, Cynthia turns to face the player.
+Disable or remove **Diamond Underground - FireRed** first; the two can't run
+together. Your Underground progress (spheres, treasures, goods, your Secret
+Base, your entry point) is kept: Diamond Digging reads the same save data.
 
-## Fixes in 0.3.13
+## Playing
 
-- Cynthia's sprite now uses brighter, higher-contrast opaque colors so it is
-  clearly visible against the Underground map.
+1. Buy **Diamond Digging** at any PokéMart for **500**. There's only one; it
+   leaves the shop's stock once bought.
+2. **Bag → Key Items → Diamond Digging → Use**, then **Yes**. The game saves
+   first; if saving fails you stay where you are.
+3. **START → Leave Underground** takes you back to the exact spot you left
+   from. It's also there while mining.
 
-## Fixes in 0.3.12
+Down there:
 
-- Cynthia is drawn as a fully opaque field character over the Underground
-  scenery, preventing map geometry from showing through her sprite.
+- **Shining walls**: face one and press A to dig. The pick is gentle, the
+  hammer clears more but shakes the wall harder; when the crack reaches the
+  end the wall collapses (anything already uncovered is yours). SELECT scans
+  for walls nearby.
+- **Spheres**: bury one (Explorer Kit → Spheres) and it grows a little every
+  real day; same-colour spheres buried together combine. The pocket holds 40;
+  extra finds wait under *Collect stored finds*.
+- **Traders** (the Hikers): goods traders sell decorations and Digger Drills
+  for spheres, with a stock that changes daily; fossil traders swap 25
+  spheres for a Helix Fossil, Dome Fossil or Old Amber through the game's own
+  shop screen; treasure traders take your finds for spheres.
+- **Treasures** that exist in FireRed and LeafGreen (fossils, evolution
+  stones, Star Piece, Heart Scale, Revives, Hard Stone) can be sent to your
+  Bag. Sinnoh-only finds stay Underground to trade.
+- **Secret Base**: face a solid wall and use a Digger Drill (Goods / Secret
+  Base), then face the entrance and press A. Place and put away decorations
+  from its menu; a base holds 10, around its 16 boulders.
+- **Cynthia** is visiting in the third region (Explorer Kit → Underground
+  region). Talk to her for a battle.
+- **Zoom out**: Explorer Kit → Settings, 1x to 10x.
 
-## Changes in 0.3.11
+### Controls
 
-- Cynthia now appears in the regular Region 3 area of the Underground.
-- Region 7 — Cynthia's Corner has been removed from the region selector.
-
-## Fixes in 0.3.10
-
-- Ending a Cynthia battle now clears any remaining battle fade before returning
-  to the Underground or leaving it. This fixes the black surface screen after
-  exiting to the overworld.
-
-## Changes in 0.3.9
-
-- Losing to Cynthia now fully restores the player's party in the Underground:
-  HP, status conditions and move PP. Cynthia says, "All healed up. Come see
-  me when you are ready to fight again."
-
-## Fixes in 0.3.8
-
-- Cynthia's overworld sprite uses solid pixel alpha, eliminating its unintended
-  translucent appearance.
-- Cynthia battles now use FireRed's normal battle update loop and compositor,
-  fixing the far-away camera, misplaced trainer portrait, and stalled intro.
-
-## Changes in 0.3.7
-
-- This release previously added Region 7 — Cynthia's Corner. It was removed in
-  version 0.3.11 after Cynthia was moved into Region 3.
-
-## Changes in 0.3.6
-
-- Cynthia appears in the northwest corner of the Underground. She explains that
-  she is visiting from Sinnoh and offers a battle.
-- Her team is Aerodactyl Lv. 65, Kabutops Lv. 67, Dragonite Lv. 72, Zapdos
-  Lv. 71, Blastoise Lv. 77, and Mew Lv. 75. A win is saved, and she then
-  offers post-battle dialogue.
-- Cynthia's overworld and battle art are bundled with the mod. The overworld
-  sprite was generated for this mod using the built-in image-generation tool.
-
-## Changes in 0.3.5
-
-- All Underground traders now use the native FireRed Hiker sprite.
-- Each Helix Fossil, Dome Fossil and Old Amber costs 25 spheres of any color or
-  size. Smallest spheres are spent first; Pokedollars are untouched.
-
-## Changes in 0.3.4
-
-- Diamond Digging uses the supplied PKMN_Miner_Kit.png artwork in the Bag and shop,
-  fitted to the native 24x24 icon slot. The original image is bundled unchanged.
-
-## Changes in 0.3.3
-
-- Diamond Digging uses Oak's Parcel's native icon in both the Bag and shops.
-
-## Changes in 0.3.2
-
-- START -> Settings -> Zoom out offers 1x (normal) through 10x.
-- The view changes immediately; use Save to retain your preference across sessions.
-- World geometry and characters zoom together. Menus, mining and the minimap
-  retain their normal sizes. Select 1x to restore the original view.
-
-## Changes in 0.3.1
-
-- Single 240x160 game view, using the same window scaling as normal FireRed.
-- Small translucent map in the top-right corner, with player position and radar.
-- Menus, dialogs, Secret Base placement and fossil shops fit the single screen.
-- Mining artwork fits the screen with matching mouse hit detection. The minimap
-  is hidden during mining and the fossil shop so it does not cover their controls.
-
-## Changes in 0.3.0
-
-- Former trap traders use the native FireRed Hiker overworld sprite.
-- Their fossil exchange uses the actual FireRed shop UI: choose Helix Fossil,
-  Dome Fossil or Old Amber, select a quantity, and confirm the exchange.
-- As of 0.3.5, each fossil costs 25 spheres of any color or size. Smallest spheres are spent
-  first. Fossils go directly to the FireRed Bag; Pokedollars are untouched.
-- All trap gameplay is removed. Old inventory and world traps are cleared when
-  loading Underground state. Digger Drills are now sold by goods traders.
-
-## Fixes retained from 0.2.1
-
-- Preserve Underground state when the engine rebuilds save metadata. This fixes
-  lost departure coordinates after quick-save, and also preserves inventories,
-  records, sphere burial, mining progress and the one-time purchase flag.
-- Use the engine's supported walking phase, with alternating stride frames and
-  the native stand/stride/stand cadence for both FireRed player sprites.
-- Remove the hardcoded rival-house exit. Recover an older in-progress trip's
-  departure from its surface save snapshot when available.
-
-A playable Underground recreation for the FireRed engine bundled in the supplied
-`gen1recomp-win64` installation. Its scenery and sprites are extracted from your
-local **Pokémon Diamond USA, Revision 5** ROM. This is a standalone replacement
-for the earlier Dungeon Delvers adaptation; it does not require that mod.
-
-## Install and enter
-
-1. Import `DiamondUnderground-FireRed-v0.3.18.zip` with the launcher's mod ZIP importer,
-   replacing the earlier version of this mod if installed.
-2. Enable **Diamond Underground - FireRed** for FireRed. Disable **Dungeon Delvers
-   - FireRed: Oak's Descent** and any other mod that redirects Oak's lab. Restart
-   when prompted. The manifest also declares the old dungeon mod incompatible.
-3. Buy **Diamond Digging** at a PokéMart for **500**. Only one can be purchased;
-   it disappears from shop stock immediately and stays unavailable after saving.
-4. Open **Bag → Key Items → Diamond Digging → Use**. Answer **Yes** to
-   “Are you ready to enter the Underground?” The game quick-saves before entry.
-   **No** cancels. A failed save prevents travel and displays an error.
-5. Press **START → Leave Underground** to return to the exact map, tile and facing
-   where you used the item. The same exit is available while mining. Oak's lab
-   entrance now behaves normally. The player keeps their existing FireRed sprite.
-
-To remove the mod, leave the Underground, save, then disable it.
-Do not disable it while your saved location is the custom Underground
-map. Your normal Pokémon, money and items are retained.
-
-## What is playable
-
-- The original 480×480 Diamond Underground map, with all six disconnected regions,
-  original collision data, textured 3D tunnels, and the original radar artwork as a translucent minimap.
-- Your existing FireRed player sprite, including its active palette; FireRed Hiker fossil traders.
-- Sparkling walls, radar scans, and the 13×10 mining board. Pickaxe and hammer use
-  different excavation patterns and wall-stability costs. Original treasure,
-  rock, dirt, tool and effect artwork is used. Already uncovered finds survive
-  a collapse. A saved unfinished wall resumes without duplicating rewards.
-- Spheres, including burial, same-color merging, real-day growth and harvesting.
-  The sphere pocket holds 40; excess recovered spheres wait in stored finds.
-- Treasure traders, daily rotating goods stocks, buying and selling for
-  spheres, and a Digger Drill. Compatible treasures can be sent to the FireRed
-  Bag; Diamond-only items stay in Underground storage or can be traded.
-- Secret Bases: drill a wall, enter it, use the PC/menu, preview and place owned
-  furnishings, and put them away. All 138 original furnishing model entries are
-  imported. A normal-flag base has 16 boulders and holds 10 decorations, consistent
-  with playing without multiplayer flag upgrades.
-- Persistent discoveries, inventories, buried spheres, base furnishings,
-  position, records and mining progress in the existing FireRed save format.
-
-## Controls
-
-The mod follows your configured game buttons. With the supplied engine defaults:
-
-| Action | Keyboard / input |
+| Action | Default |
 | --- | --- |
-| Move | Arrow keys or WASD |
-| Examine / confirm / dig | Z, Enter or Space (A) |
-| Cancel / change mining tool | X or Backspace (B) |
-| Run | Hold B while walking |
-| Radar scan | Tab or Shift (SELECT); clicking the screen also scans |
-| Explorer Kit / exit | Escape or keypad Enter (START) |
-| Mine with the mouse | Click a wall cell; click the tool panel to switch tools |
-| Save | Explorer Kit → Save; the engine's F1 save shortcut also works |
+| Move | Arrow keys / WASD |
+| Examine, dig, confirm | A (Z, Enter, Space) |
+| Cancel, switch pick/hammer | B (X, Backspace) |
+| Run | Hold B |
+| Radar scan | SELECT (Tab, Shift) or click |
+| Explorer Kit and exit | START |
+| Dig with the mouse | Click a cell; click the tool panel to switch |
 
-Face a sparkling wall and press A to start mining. For a buried sphere, stand
-on its tile or face it and press A. Face a FireRed Hiker and press A to trade.
-Face a solid wall and use Goods / Secret Base → Digger Drill to make your base.
-Face the resulting entrance and press A to enter. The base menu is also available
-from START. Leave the base through the center doorway or its menu.
+## Differences from Platinum
 
-## Scope and differences from the DS game
+This recreates the Underground's play; it isn't the DS game's own code.
 
-This is a **playable beta recreation, not a verified identical port of Diamond's
-entire Underground engine**. The visuals use the original ROM data, while the
-runtime, menus and gameplay logic have been reimplemented for LÖVE/FireRed.
+- Single player only: no other players, flags or flag ranks.
+- The Underground's regions aren't joined, so the Explorer Kit has a region
+  picker.
+- Buttons and the mouse stand in for the touch screen and microphone.
+- Music and sounds are FireRed's.
+- Trader prices, stock and sphere growth are this mod's own numbers.
+- The Cardboard Box is Platinum's 3D box (Diamond's was a flat picture).
 
-- Local single-player only: no wireless players, visiting friends, flag stealing,
-  multiplayer flag-rank upgrades, or online services.
-- Because the Digging item is the surface entrance, the Explorer Kit offers a region
-  selector to reach the six otherwise disconnected sections.
-- Keyboard/mouse controls replace touchscreen and microphone requirements.
-- Music and sound feedback currently use FireRed audio, not Diamond's soundtrack.
-- Camera projection, timing, vendor prices/stock selection, growth rates are adaptations; they have not been certified frame-for-frame
-  against Diamond. Original Underground Man overworld quests are not recreated.
-- Diamond-exclusive fossils/items are collectibles/trade goods here. They do not
-  add missing Pokémon or item effects to FireRed.
+## How it works
 
-## Verification
+`lib/rom/` reads the dump the way the engine lets a mod read a required
+import: `mod.imports:read`, 8 MiB at a time, never the whole card at once.
+It opens the card's file table and the archives it needs:
 
-Checked with the actual LuaJIT/LÖVE libraries and engine source from your executable:
+| Archive | For |
+| --- | --- |
+| `fielddata/mapmatrix/map_matrix.narc`, `land_data/land_data.narc` | the 15x15 Underground map, its models and collision |
+| `fielddata/areadata/area_data.narc`, `area_map_tex/map_tex_set.narc` | the tunnels' textures |
+| `fielddata/areadata/area_build_model/area_build.narc`, `build_model/build_model.narc` | each Secret Base good's model |
+| `data/ug_parts.narc`, `ug_fossil.narc`, `ug_anim.narc` | buried objects, the mining board, dig effects |
+| `data/underg_radar.narc` | the radar backdrop |
+| `poketool/trgra/trfgra.narc`, `data/mmodel/mmodel.narc` | Cynthia's battle picture and overworld frames |
 
-- 250 mining layouts, non-overlapping shapes, excavation costs, rewards, sphere
-  merging/payment, base collision and placement, and the exit menu.
-- The actual save serializer with an unfinished mining board.
-- Loading through the engine's mod sandbox and native FireRed cave data.
-- An isolated fresh FireRed session: normal Oak lab entry, native shop purchase,
-  insufficient funds, quantity limit, permanent stock removal, native Bag Use,
-  confirmation cancellation, save failure, save-before-warp, save-codec roundtrip,
-  original FireRed sprite, correct area name, and return to the departure tile/facing.
-- Native fossil shop purchases, quantities, cancellation, insufficient spheres,
-  full Bag, all three fossils, unchanged money, and legacy trap removal.
-- Real rendered screenshots of tunnels, mining, Secret Base and the START menu.
+The 3D models (NSBMD) become flat triangle lists with lighting baked into
+their colours, and textures (all seven DS formats) become RGBA. The 2D
+graphics (NCGR, NCLR, NSCR, NCER) are drawn the way the hardware draws them.
+It all goes into the mod's cache (`mod_cache/diamond_digging/` in the
+game's save folder, never inside your saves).
 
-These automated checks are not a long manual playthrough or compatibility testing
-with every other installed mod. No original ROM, executable or existing save was
-modified to build or test this package.
+## Testing
 
-## Asset provenance
+From a gen1recomp checkout, with the mod at `mods/diamond_digging`:
 
-The graphics were converted locally from the ROM path you supplied. The ROM itself
-is not included. See `assets/source.json` for the imported area/map identifiers.
-Nintendo, Game Freak and The Pokémon Company retain ownership of their game art.
+```sh
+luajit mods/diamond_digging/tests/run.lua
+```
 
-Reference projects used to understand formats and behavior:
+It checks the readers, then boots the mod on FireRed and LeafGreen through
+the engine's own mod loader and sandbox. With a dump at
+`mods/diamond_digging/baseroms/platinum.nds`, it also runs the full build
+through `mod.imports` and `mod.cache` and loads the world it made.
+`PLATINUM_ROM=<dump> luajit tests/extract_rom.lua` runs the build on its own,
+with no engine.
 
-- [pret/pokediamond](https://github.com/pret/pokediamond)
-- [pret/pokeplatinum](https://github.com/pret/pokeplatinum), Underground subsystem
-- [apicula](https://github.com/scurest/apicula), Nitro model/texture conversion
+The build was checked against Pokémon Platinum (USA) Rev 1. Its archives
+match the pret/pokeplatinum hashes, and it reproduces the art the 0.3.x
+releases bundled from Diamond. Every mining picture, dig effect, the board
+and the radar match pixel for pixel. 151 of the 154 models match exactly, and
+the other three differ only where Platinum's own models do.
 
-The extraction/conversion scripts and verification harnesses are retained alongside
-the mod in the local workspace's `tools` and `tests` directories.
+## Credits
 
-If an older save has already lost its departure coordinates, the mod tries the
-available surface save snapshot. If neither has a valid return point, it explains
-that the surface quick-save must be loaded and used for a fresh entry. It no longer
-sends the player to an unrelated fixed location. Previously erased coordinates
-or inventory cannot be reconstructed from an Underground-only save.
+- **Theeohn**: Diamond Digging.
+- The original Diamond Underground port for FireRed, which this is forked
+  from (see this repository's history).
+- **Claude** (Anthropic): co-developer.
+- [pret/pokeplatinum](https://github.com/pret/pokeplatinum): file layout,
+  archive orders, the Underground's map, area and lighting data, and the
+  mining tables.
+- [Prism Importer](https://github.com/ElvieBlooms/prism_importer) by Elvie
+  (MIT): the approach of reading a DS dump through `mod.imports` into
+  `mod.cache`, the card reader's layout and Gen 4 trainer picture
+  unscrambling. [Facets](https://github.com/ElvieBlooms/facets) for showing
+  how a mod uses its player's own DS games.
+- [apicula](https://github.com/scurest/apicula) and GBATEK: the Nitro 3D
+  formats, as documentation.
+- Built for the Pokémon Gen 1 Recompilation Project by BOIS CLUB GAMES, LLC
+  (https://github.com/bryanthaboi/gen1recomp).
+
+Pokémon and its art belong to Nintendo, Game Freak and The Pokémon Company.

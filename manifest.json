@@ -1,15 +1,32 @@
 {
-  "id": "diamond_underground_firered",
-  "name": "Diamond Underground - FireRed",
-  "version": "0.3.18",
-  "author": "Local Underground port",
-  "description": "Buy Diamond Digging once for 500 at a PokeMart. Use this Key Item to save and enter the Underground; leaving returns to your entry location. Original Diamond scenery with your FireRed player sprite.",
-  "games": ["firered"],
-  "entry": "main.lua",
+  "id": "diamond_digging",
+  "name": "Diamond Digging",
+  "version": "0.4.0",
   "api": 2,
+  "entry": "main.lua",
   "profile": "content",
-  "category": "Gameplay",
+  "category": "GAMEPLAY",
+  "games": ["firered", "leafgreen"],
+  "game_version": "0.0.0-dev || >=0.4.12 <3.0.0",
   "priority": 190,
-  "conflicts": ["dungeon_delvers_firered", "dungeon_delvers"],
-  "permissions": ["engine_internals"]
+  "dependencies": [],
+  "optional_dependencies": [],
+  "required_imports": [
+    {
+      "id": "platinum",
+      "name": "Pokemon Platinum (.nds)",
+      "file": "platinum.nds",
+      "verify": "mod",
+      "extensions": [".nds"],
+      "max_size": 268435456,
+      "description": "Your own Pokemon Platinum dump. The Underground's tunnels, Secret Base goods, mining art and Cynthia are read from it the first time the mod starts. US (either revision) is checked file by file; other regions are used as they are."
+    }
+  ],
+  "conflicts": ["diamond_underground_firered", "dungeon_delvers_firered", "dungeon_delvers"],
+  "incompatible": [],
+  "experimental": false,
+  "permissions": ["engine_internals"],
+  "affects_link": false,
+  "description": "The Sinnoh Underground in FireRed and LeafGreen: buy Diamond Digging once at a PokeMart, use it to save and go down, and dig shining walls, grow and trade spheres, decorate a Secret Base and take on Cynthia. Everything it draws comes from your own Pokemon Platinum dump; nothing from the games ships with it.",
+  "github": "Theeohn/Diamond-Digging-Gen123"
 }

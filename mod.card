@@ -1,0 +1,32 @@
+-- Sharing metadata.  Read by tooling and the manager detail pane; never by
+-- the loader's merge.
+return {
+  summary = "The Sinnoh Underground in FireRed and LeafGreen, built from your own Pokemon Platinum dump.",
+  author = "Theeohn",
+  contact = "",
+  tags = { "underground", "mining", "secret-base", "sinnoh", "platinum", "gameplay" },
+  differences = {
+    added = {
+      "Diamond Digging: a key item sold once at any PokeMart for 500; using it saves and takes you to the Underground, and START -> Leave Underground brings you back where you left",
+      "mining: shining walls, a pick and a hammer, a wall that collapses, and Platinum's buried spheres, fossils, stones, shards and plates",
+      "spheres: bury, combine and grow them by the real day; trade them with Hiker traders for goods, Digger Drills and fossils",
+      "Secret Base: drill one, place up to 10 of the 138 goods around its boulders",
+      "Cynthia, visiting in the third region, with her six-Pokemon team",
+    },
+    changed = {
+      "everything the Underground draws comes from the player's own Pokemon Platinum dump (a required import), built into the mod's cache on first start",
+    },
+    known = {
+      "single player only: no flags, ranks or other players",
+      "music and sounds are FireRed's",
+      "the Underground's regions are reached from a picker in the Explorer Kit",
+    },
+  },
+  credits = {
+    { who = "the original Diamond Underground port", for_ = "the FireRed Underground this is forked from" },
+    { who = "pret", for_ = "pokeplatinum (https://github.com/pret/pokeplatinum): file layout, archive orders and Underground data" },
+    { who = "Elvie", for_ = "Prism Importer (MIT, https://github.com/ElvieBlooms/prism_importer) and Facets: reading a player's DS dump through mod.imports into mod.cache" },
+    { who = "BOIS CLUB GAMES, LLC", for_ = "the Pokemon Gen 1 Recompilation Project this is built for (https://github.com/bryanthaboi/gen1recomp)" },
+  },
+  compat = { engine = "0.0.0-dev || >=0.4.12 <3.0.0", modApi = 2, games = { "firered", "leafgreen" } },
+}
