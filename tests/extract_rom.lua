@@ -28,8 +28,10 @@ while true do
   local ok, v = coroutine.resume(co)
   assert(ok, v)
   if coroutine.status(co) == "dead" then last = v break end
-  steps = steps + 1
-  assert(v.done <= v.total, "progress past total")
+  if type(v) == "table" then
+    steps = steps + 1
+    assert(v.done <= v.total, "progress past total")
+  end
 end
 local index = last
 print(("extracted in %.2fs, %d steps, game %s"):format(os.clock() - t0, steps, index.game))
@@ -59,5 +61,7 @@ for p, b in pairs(cache.files) do
 end
 print("meshes", meshes)
 assert(meshes == 16 + 138 - 0 or meshes > 100)
+assert(pngs["hd/mining/board.img"] and pngs["hd/mining/board.img"].w == 1024)
+assert(pngs["npc/cynthia.img"].w == 288)
 assert(pngs["npc/cynthia.img"] and pngs["npc/cynthia_battle.img"] and pngs["ui/radar.img"] and pngs["mining/board.img"])
 print("extract_rom: ok")

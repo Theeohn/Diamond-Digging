@@ -1,32 +1,46 @@
 {
   "id": "diamond_digging",
   "name": "Diamond Digging",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "api": 2,
   "entry": "main.lua",
   "profile": "content",
   "category": "GAMEPLAY",
-  "games": ["firered", "leafgreen"],
+  "games": [
+    "firered",
+    "leafgreen"
+  ],
   "game_version": "0.0.0-dev || >=0.4.12 <3.0.0",
   "priority": 190,
   "dependencies": [],
-  "optional_dependencies": [],
+  "optional_dependencies": [
+    "kanto_gear"
+  ],
   "required_imports": [
     {
       "id": "platinum",
       "name": "Pokemon Platinum (.nds)",
       "file": "platinum.nds",
       "verify": "mod",
-      "extensions": [".nds"],
+      "extensions": [
+        ".nds"
+      ],
       "max_size": 268435456,
       "description": "Your own Pokemon Platinum dump. The Underground's tunnels, Secret Base goods, mining art and Cynthia are read from it the first time the mod starts. US (either revision) is checked file by file; other regions are used as they are."
     }
   ],
-  "conflicts": ["diamond_underground_firered", "dungeon_delvers_firered", "dungeon_delvers"],
+  "conflicts": [
+    "diamond_underground_firered",
+    "dungeon_delvers_firered",
+    "dungeon_delvers"
+  ],
   "incompatible": [],
   "experimental": false,
-  "permissions": ["engine_internals"],
+  "permissions": [
+    "engine_internals"
+  ],
   "affects_link": false,
-  "description": "The Sinnoh Underground in FireRed and LeafGreen: buy Diamond Digging once at a PokeMart, use it to save and go down, and dig shining walls, grow and trade spheres, decorate a Secret Base and take on Cynthia. Everything it draws comes from your own Pokemon Platinum dump; nothing from the games ships with it.",
-  "github": "Theeohn/Diamond-Digging-Gen123"
+  "description": "The Sinnoh Underground in FireRed and LeafGreen: buy Mining Tools once at a PokeMart, use them to save and go down, and dig shining walls, grow and trade spheres, decorate a Secret Base and take on Cynthia. The Underground is part of the game's own overworld, so zoom, Free Roam, follower Pokemon and sprite mods work there. Everything it draws comes from your own Pokemon Platinum dump; nothing from the games ships with it. Pairs best with Kanto Gear on a second screen.",
+  "github": "Theeohn/Diamond-Digging",
+  "options_schema": "options.lua"
 }

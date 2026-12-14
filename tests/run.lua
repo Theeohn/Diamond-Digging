@@ -85,7 +85,25 @@ for _, version in ipairs({ "firered", "leafgreen" }) do
     runs[version] = { res = res, ex = ex }
     -- the seams it patches
     local Items = require("src.core.game3.items_data")
-    eq(Items.info("DIAMOND_DIGGING").name, "Diamond Digging", version .. ": key item")
+    eq(Items.info("MINING_TOOLS").name, "Mining Tools", version .. ": key item")
+    -- a 0.4.0 save's DIAMOND_DIGGING comes back as MINING_TOOLS, once
+    local Bag = require("src.core.game3.bag")
+    local old = Bag.new()
+    old.pockets.KEY_ITEMS = { { id = "DIAMOND_DIGGING", qty = 1 }, { id = "MINING_TOOLS", qty = 1 } }
+    -- the rename runs before the engine's own migrate, which needs the
+    -- item data pack this headless run doesn't have
+    pcall(Bag.migrate, old)
+    local keys = old.pockets.KEY_ITEMS
+    check(#keys == 1 and keys[1].id == "MINING_TOOLS" and keys[1].qty == 1,
+      version .. ": old key item id carried over")
+    -- the 3D pipeline is registered, off until the player is down there
+    local Pipelines = require("src.render.Pipelines")
+    Pipelines.install(res.data)
+    Pipelines.applyOptions({})
+    local found
+    for _, e in ipairs(Pipelines.list()) do if e.def.label == "UNDERGROUND" then found = e end end
+    check(found ~= nil and found.def.gen3 == true and found.def.keepTilt == true, version .. ": pipeline registered")
+    check(found and Pipelines.level(found.id) == 0, version .. ": pipeline off on the surface")
     res.release()
   end
 end
@@ -112,6 +130,14 @@ if run and run.ex and romThere then
     -- a second check finds the cache current
     A.state = "missing"
     eq(A.check(), "ready", "cache reused")
+    -- the two field maps, built the way the game builds them
+    local U = H.need("core").new({ id = "diamond_digging" }, H.need("data"))
+    local okW = U:world(A)
+    check(okW, "world from cache")
+    check(#U.regions >= 3 and U.cynthia ~= nil and #U.vendors == 20, "regions, Cynthia and 20 traders")
+    local ex = run.ex
+    check(type(ex.ui) == "table" and type(ex.ui.kit) == "function", "explorer kit exported")
+    check(type(ex.mining) == "table" and type(ex.mining.tap) == "function", "mining exported")
   end
 else
   print("build: skipped (no " .. MOD .. "/baseroms/platinum.nds)")

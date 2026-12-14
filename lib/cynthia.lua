@@ -1,6 +1,6 @@
 -- Cynthia, visiting from Sinnoh: her battle (pictures from the Platinum
 -- dump) and what happens after it.
-return function(U, A)
+return function(U, A, say)
   local K = {
     trainer = { id = 9999, name = 'Cynthia', class = 90, className = 'CHAMPION', pic = 9999, partySize = 6,
       lastLevel = 77, aiFlags = 7, items = { 0, 0, 0, 0 }, dialogs = {} },
@@ -34,7 +34,7 @@ return function(U, A)
     return K.art
   end
 
-  function K.battle(game, C)
+  function K.battle(game)
     Battle = Battle or require('src.core.game3.battle')
     if Battle.isActive() then return end
     local t = K.trainer
@@ -45,18 +45,13 @@ return function(U, A)
         clearBattleFade()
         if result == 'win' then
           U.s.cynthiaDefeated = true
-          C:say('Cynthia: You have shown remarkable strength. I am glad we could battle!')
+          say('Cynthia: You have shown remarkable strength. I am glad we could battle!')
         else
           require('src.core.game3.party').healAll(game.session.party)
-          C:say('Cynthia: All healed up. Come see me when you are ready to fight again.')
+          say('Cynthia: Your Pokémon are healed. Come see me when you are ready to battle again.')
         end
       end })
-    if not ok then C:say('Cynthia cannot battle right now: ' .. tostring(err)) end
-  end
-
-  function K.active()
-    Battle = Battle or require('src.core.game3.battle')
-    return Battle.isActive()
+    if not ok then say('Cynthia cannot battle right now: ' .. tostring(err)) end
   end
 
   return K

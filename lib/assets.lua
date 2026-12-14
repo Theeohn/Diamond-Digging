@@ -86,7 +86,13 @@ function A.start()
   local ctx = {
     read = reader(), cache = mod.cache, floats = floats, sha1 = sha1, stamp = A.stamp,
     image = function(path, w, h, rgba)
-      local ok, err = mod.cache:write(path, ("DDIMG1 %d %d\n"):format(w, h) .. rgba)
+      -- LZ4 keeps the cache small (the art is mostly flat colour) and is
+      -- fast to undo at load
+      local okZ, packed = pcall(love.data.compress, "string", "lz4", rgba)
+      local bytes = okZ and type(packed) == "string"
+        and ("DDIMG2 %d %d\n"):format(w, h) .. packed
+        or ("DDIMG1 %d %d\n"):format(w, h) .. rgba
+      local ok, err = mod.cache:write(path, bytes)
       if ok == nil and err then error(err, 0) end
     end,
   }
@@ -146,25 +152,53 @@ local function read(path)
   return nil
 end
 
-function A.image(path)
-  local im = A.images[path]
+-- Art with a 4x Scale2x copy (hd/...) is drawn from that copy, smoothly
+-- filtered; the art as drawn stays in the cache as the fallback.
+A.scales = {}
+
+local function loadImage(path)
+  local bytes = read(path)
+  if not bytes then return nil end
+  local kind, w, h, start = bytes:match("^DDIMG(%d) (%d+) (%d+)\n()")
+  if not kind then return nil end
+  local raw = bytes:sub(start)
+  if kind == "2" then
+    local okD, out = pcall(love.data.decompress, "string", "lz4", raw)
+    if not okD then return nil end
+    raw = out
+  end
+  local ok, data = pcall(love.image.newImageData, tonumber(w), tonumber(h), "rgba8", raw)
+  if not ok then return nil end
+  return love.graphics.newImage(data), tonumber(w)
+end
+
+-- A cached picture as a LÖVE Image.  `upscaled`: prefer the 4x copy;
+-- A.scaleOf(path) then says how many pixels make one.
+function A.image(path, upscaled)
+  local hd = upscaled
+  local key = hd and ("hd/" .. path) or path
+  local im = A.images[key]
   if im == nil then
-    im = false
-    local bytes = read(path)
-    local w, h, start
-    if bytes then w, h, start = bytes:match("^DDIMG1 (%d+) (%d+)\n()") end
-    if w then
-      local ok, data = pcall(love.image.newImageData, tonumber(w), tonumber(h), "rgba8", bytes:sub(start))
-      if ok then
-        im = love.graphics.newImage(data)
-        im:setFilter("nearest", "nearest")
-      end
+    local image, width
+    if hd then image, width = loadImage("hd/" .. path) end
+    if image then
+      image:setFilter("linear", "nearest")
+      local base = read(path)
+      local bw = base and tonumber(base:match("^DDIMG%d (%d+)"))
+      A.scales[path] = bw and width / bw or 4
+    else
+      image = loadImage(path)
+      if image then image:setFilter("nearest", "nearest") end
+      A.scales[path] = 1
     end
+    im = image or false
     if not im then log("warn", "missing cached image %s", path) end
-    A.images[path] = im
+    A.images[key] = im
   end
   return im or nil
 end
+
+function A.scaleOf(path) return A.scales[path] or 1 end
 
 -- A model as a list of { mesh, alpha }
 function A.model(path)
@@ -187,7 +221,7 @@ function A.model(path)
             local mesh = love.graphics.newMesh(FORMAT, part.count, "triangles", "static")
             mesh:setVertices(love.data.newByteData(bytes:sub(pos, pos + size - 1)))
             if part.texture then
-              local im = A.image(part.texture)
+              local im = A.image(part.texture, true)
               if im then
                 im:setWrap(part.wrapS or "clamp", part.wrapT or "clamp")
                 mesh:setTexture(im)

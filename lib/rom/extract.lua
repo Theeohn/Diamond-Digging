@@ -4,6 +4,7 @@
 --   map/    the Underground's 16 land models, its collision and layout
 --   goods/  the 138 Secret Base decorations
 --   tex/    their textures
+--   hd/     4x Scale2x copies of the textures and mining art
 --   mining/ the mining board, dirt layers and every buried object
 --   fx/     the pick and hammer effects
 --   ui/     the radar backdrop used for the minimap
@@ -20,8 +21,9 @@ local Bin = need("rom/bin")
 local N3 = need("rom/nitro3d")
 local G = need("rom/g2d")
 local Data = need("data")
+local Scale = need("rom/scale")
 
-local Extract = { VERSION = "0.4.0-1" }
+local Extract = { VERSION = "0.4.1-1" }
 
 -- The archives used, with their SHA-1 in Pokemon Platinum (USA), which both
 -- revisions share (pret/pokeplatinum platinum.us/filesys.sha1).
@@ -52,7 +54,7 @@ Extract.LIGHT = { lights = {
 } }
 -- Cynthia: trainer class 69 (5 members a class, the picture is the 5th),
 -- overworld model 117 ("champion")
-Extract.CYNTHIA = { class = 69, model = 117 }
+Extract.CYNTHIA = { class = 69, model = 117, frames = { 5, 1, 9, 7, 8, 3, 4, 11, 12 } }
 
 local function serialize(v, indent)
   indent = indent or ""
@@ -132,6 +134,39 @@ function Extract.run(ctx)
     if ok == nil and err then error("cache write failed for " .. path .. ": " .. tostring(err), 0) end
   end
 
+  -- art kept twice: as drawn, and 4x through Scale2x for the smooth style
+  local function art(path, w, h, rgba)
+    ctx.image(path, w, h, rgba)
+    local big, bw, bh = Scale.up(rgba, w, h, 4)
+    ctx.image("hd/" .. path, bw, bh, big)
+  end
+  -- the same for a sheet of separate tiles, scaled one tile at a time so
+  -- no tile borrows a neighbour's edge
+  local function artTiles(path, w, h, rgba, tile)
+    ctx.image(path, w, h, rgba)
+    local f = 4
+    local out = {}
+    for i = 1, w * f * h * f do out[i] = "\0\0\0\0" end
+    for ty = 0, h / tile - 1 do
+      for tx = 0, w / tile - 1 do
+        local rows = {}
+        for y = 0, tile - 1 do
+          local o = ((ty * tile + y) * w + tx * tile) * 4
+          rows[#rows + 1] = rgba:sub(o + 1, o + tile * 4)
+        end
+        local big = Scale.up(table.concat(rows), tile, tile, f)
+        local T = tile * f
+        for y = 0, T - 1 do
+          for x = 0, T - 1 do
+            local si = (y * T + x) * 4
+            out[(ty * T + y) * w * f + tx * T + x + 1] = big:sub(si + 1, si + 4)
+          end
+        end
+      end
+    end
+    ctx.image("hd/" .. path, w * f, h * f, table.concat(out))
+  end
+
   -- the Underground: matrix, area textures, land models and collision
   local m = Bin.reader(archive("matrix").member(Extract.MATRIX), "map matrix")
   local mw, mh = m.u8(0), m.u8(1)
@@ -150,7 +185,7 @@ function Extract.run(ctx)
       local tex = texSet.textures[part.texture]
       local pal = part.palette and texSet.palettes[part.palette]
       local path = "tex/map_" .. part.texture .. ".img"
-      ctx.image(path, tex.width, tex.height, N3.decode(texSet, tex, tex.format ~= 7 and pal or nil))
+      art(path, tex.width, tex.height, N3.decode(texSet, tex, tex.format ~= 7 and pal or nil))
       mapTex[key] = path
     end
     return mapTex[key]
@@ -201,7 +236,7 @@ function Extract.run(ctx)
         local tex = s.textures[part.texture]
         local pal = part.palette and s.palettes[part.palette]
         local path = ("tex/prop_%d_%s.img"):format(id, part.texture)
-        ctx.image(path, tex.width, tex.height, N3.decode(s, tex, tex.format ~= 7 and pal or nil))
+        art(path, tex.width, tex.height, N3.decode(s, tex, tex.format ~= 7 and pal or nil))
         done_[key] = path
       end
       return done_[key]
@@ -214,18 +249,18 @@ function Extract.run(ctx)
   -- mining: the board, the dirt layers and each buried object
   local board = archive("board")
   local img = G.screen(board.member(2), G.chars(board.member(0)), G.palette(board.member(1)))
-  ctx.image("mining/board.img", img.w, img.h, G.rgba(img))
+  art("mining/board.img", img.w, img.h, G.rgba(img))
   step("Mining board")
   local parts = archive("parts")
   local dirt = G.sheet(G.chars(parts.member(Data.DIRT.chars)), G.palette(parts.member(Data.DIRT.palette)), 16, 2, Data.DIRT.row)
-  ctx.image("mining/dirt.img", dirt.w, dirt.h, G.rgba(dirt))
+  artTiles("mining/dirt.img", dirt.w, dirt.h, G.rgba(dirt), 16)
   step("Mining board")
   local drawn = {}
   for _, o in ipairs(Data.mining) do
     local key = o.char .. "_" .. o.palette
     if not drawn[key] then
       local im = G.sheet(G.chars(parts.member(o.char)), G.palette(parts.member(o.palette)), o.width * 2, o.height * 2)
-      ctx.image("mining/" .. key .. ".img", im.w, im.h, G.rgba(im))
+      art("mining/" .. key .. ".img", im.w, im.h, G.rgba(im))
       drawn[key] = true
     end
     step("Buried treasure")
@@ -250,7 +285,7 @@ function Extract.run(ctx)
   step("Radar")
 
   -- Cynthia: her battle picture fitted to the 64x64 trainer slot, and her
-  -- overworld frames (down, left, right, up; right is left mirrored)
+  -- overworld frames, in the order the engine poses them
   local tr = archive("trainers")
   local base = Extract.CYNTHIA.class * 5
   local pic = G.picture(tr.member(base + 4))
@@ -267,21 +302,22 @@ function Extract.run(ctx)
   local people = N3.btx(archive("people").member(Extract.CYNTHIA.model))
   local name = people.order[1]:match("^(.-)%.%d+$") or "champion"
   local pal = people.palettes[name]
-  local strip = G.image(128, 32)
-  for col, frame in ipairs({ 5, 9, 9, 1 }) do
+  -- FireRed's frame order: down, up, left, then two walk frames each for
+  -- down, up and left (right is left mirrored by the engine).  Platinum's
+  -- sheet runs up 1-4, down 5-8, left 9-16, stand first in each group.
+  local strip = G.image(32 * #Extract.CYNTHIA.frames, 32)
+  for col, frame in ipairs(Extract.CYNTHIA.frames) do
     local tex = people.textures[name .. "." .. frame]
     local rgba = N3.decode(people, tex, pal)
-    local mirror = col == 3
     for y = 0, 31 do
       for x = 0, 31 do
-        local sx = mirror and 31 - x or x
-        local si = (y * 32 + sx) * 4
-        local di = (y * 128 + (col - 1) * 32 + x) * 4
+        local si = (y * 32 + x) * 4
+        local di = (y * strip.w + (col - 1) * 32 + x) * 4
         for k = 1, 4 do strip.px[di + k] = rgba:byte(si + k) end
       end
     end
   end
-  ctx.image("npc/cynthia.img", 128, 32, G.rgba(strip))
+  ctx.image("npc/cynthia.img", strip.w, 32, G.rgba(strip))
   step("Cynthia")
 
   -- verified: every archive with a known hash matched US Platinum

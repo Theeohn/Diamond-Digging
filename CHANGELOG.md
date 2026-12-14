@@ -3,6 +3,57 @@
 Format: [keep a changelog](https://keepachangelog.com/en/1.1.0/).
 Version headings match `manifest.json`'s `version`.
 
+## [0.4.1] - 2026-12-14
+
+Checked against gen1recomp v0.4.12 plus the two commits after it (f39b91e3).
+
+### Changed
+- **The Underground is part of the game's own overworld.** It and the Secret
+  Base are real field maps, so walking, running, collision, the camera and
+  the overworld zoom are the game's own. Free Roam, follower Pokémon mods,
+  WoobleDex species and player sprite mods such as Emerald Lens work down
+  there, with none of them required.
+- The 3D tunnels are drawn at full window resolution (0.4.0 drew at 240x160
+  and stretched), lined up cell for cell with the field, as a render pipeline
+  that is on only in the Underground and the Secret Base.
+- **The game's own text boxes and menus**: every message, question and list
+  uses FireRed's message box, YES/NO window, scrolling list and font. The
+  Explorer Kit is a row of the START menu; SELECT runs the radar.
+- The key item is now **Mining Tools**, with the item id `MINING_TOOLS`
+  (was `DIAMOND_DIGGING`). Saves from 0.4.0 and 0.3.x get the Mining Tools
+  in place of the old item when they load, and a SELECT registration moves
+  with it.
+- The traders and Cynthia are field characters. Cynthia uses her Platinum
+  overworld frames, with walking poses.
+- The Secret Base is entered with A at its entrance and left through the
+  doorway at the bottom.
+- Using the Mining Tools takes you back to where you last stood in the
+  Underground.
+
+### Added
+- **Kanto Gear on a second display**: with Gear set to SEPARATE SCREENS, the
+  mining board moves to Gear's screen and is played by touch, as on the DS.
+  A Diamond Digging app in Gear's Silph Store shows the Underground radar.
+- **Touch and mouse mining**: tap or click a cell to dig, tap a tool to
+  switch, tap the text box to go on.
+- **Higher-resolution art**: textures and mining art are drawn from 4x
+  Scale2x copies made from your dump, smoothly filtered.
+- Options: Radar Map, Gear Screen.
+- Sparkles mark shining walls; buried spheres and your base entrance are
+  marked in the tunnels.
+
+### Fixed
+- The mining cursor always draws all four sides. The board was shrunk by
+  5/6 at 240x160 and nearest-filtered, so one-pixel sides fell between
+  pixels; it now draws at window resolution with sides at least two screen
+  pixels thick.
+- The fossil trader charges spheres again under the game's own shop loop.
+
+### Removed
+- The mod's own zoom setting (the game's zoom replaces it) and its own text
+  and menu drawing.
+- The cache is LZ4-compressed: about 3 MB instead of 35 MB raw.
+
 ## [0.4.0] - 2026-12-13
 
 Checked against gen1recomp v0.4.12 plus the two commits after it (f39b91e3).

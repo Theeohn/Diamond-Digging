@@ -1,7 +1,7 @@
 -- The Underground's rules: state, map, mining, spheres and Secret Bases.
 -- All durable data lives in session.meta.diamondUnderground (the key 0.3.x
 -- saves already use) and keeps JSON-safe keys.
-local U={MAP='FR_DIAMOND_UNDERGROUND',VERSION=2}
+local U={MAP='FR_DIAMOND_UNDERGROUND',BASE='FR_DIAMOND_SECRET_BASE',VERSION=2}
 U.dirs={up={0,-1},right={1,0},down={0,1},left={-1,0}}
 U.colors={'red','blue','green','prism','pale'}
 -- data: lib/data.lua.  The map itself (collision, regions, people) loads
@@ -36,7 +36,7 @@ function U:key(x,y) return x..','..y end
 function U:returnLocation(game)
   local maps=game and game.data and game.data.maps
   local function valid(p)
-    return type(p)=='table' and type(p.map)=='string' and p.map~=self.MAP
+    return type(p)=='table' and type(p.map)=='string' and p.map~=self.MAP and p.map~=self.BASE
       and (not maps or maps[p.map]~=nil) and type(p.x)=='number' and type(p.y)=='number'
   end
   if valid(self.s.returnLocation)then return self.s.returnLocation end
@@ -90,7 +90,8 @@ function U:state(session)
   end
   -- Migrate old saves: traps no longer exist in the Underground.
   s.traps=nil;s.placedTraps=nil;s.naturalTraps=nil;s.records.traps=nil;s.version=2
-  s.zoomOut=math.max(1,math.min(10,math.floor(tonumber(s.zoomOut) or 1)))
+  -- 0.4.0 had its own zoom; the game's overworld zoom now applies down here
+  s.zoomOut=nil
   self.s=s
   return s
 end
@@ -99,7 +100,26 @@ function U:random(n)
   return math.floor(s.seed/2147483647*n)+1
 end
 function U:front()
-  local s=self.s;local d=U.dirs[s.facing];return s.x+d[1],s.y+d[2]
+  local s=self.s;local d=U.dirs[s.facing] or U.dirs.down
+  if s.inBase then return (s.bx or 15)+d[1],(s.by or 21)+d[2] end
+  return s.x+d[1],s.y+d[2]
+end
+-- The game's player is where the explorer is: called every field frame on
+-- the Underground's two maps.  s.x/s.y stay the last Underground position
+-- (spheres, shining walls and the minimap all key off it); the base room
+-- has its own bx/by.
+function U:sync(mapId,cellX,cellY,facing)
+  local s=self.s;if not s then return end
+  if mapId==self.MAP then
+    s.inBase=false
+    if cellX~=s.x or cellY~=s.y then
+      s.x,s.y=cellX,cellY;s.steps=(s.steps or 0)+1
+      if s.steps%12==0 then self:seedSpots() end
+    end
+    s.facing=facing or s.facing
+  elseif mapId==self.BASE then
+    s.inBase=true;s.bx,s.by=cellX,cellY;s.facing=facing or s.facing
+  end
 end
 function U:blocked(x,y)
   local s=self.s
@@ -259,11 +279,20 @@ function U:makeBase()
   for i=1,16 do s.base.boulders[i]=table.remove(slots,self:random(#slots))end
   return true,'Your Secret Base is ready! Face its entrance and press A.'
 end
+-- The warp itself is the caller's; these keep the state in step.
 function U:enterBase()
-  local s=self.s;s.base.returnX=s.x;s.base.returnY=s.y;s.inBase=true;s.x=15;s.y=20;s.facing='up'
+  local s=self.s
+  s.base.returnX,s.base.returnY=s.x,s.y
+  s.inBase=true;s.bx,s.by=15,21;s.facing='up'
+  return 15,21,'up'
 end
 function U:exitBase()
-  local s=self.s;s.inBase=false;s.x=s.base.returnX or s.base.entranceX;s.y=s.base.returnY or s.base.entranceY;s.facing='down'
+  local s=self.s
+  s.inBase=false
+  s.x=s.base.returnX or s.base.entranceX
+  s.y=s.base.returnY or s.base.entranceY
+  s.facing='down'
+  return s.x,s.y,'down'
 end
 function U:placeGood(id,x,y)
   local s=self.s;local g=self.goods[id]

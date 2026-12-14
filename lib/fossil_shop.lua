@@ -56,28 +56,22 @@ return function(U)
     Shop.mode='buy';Shop._status=nil
   end
   function E:close()if self:isOpen()then Shop.close()end;self.active=false end
-  function E:tick(input)
-    if not self:isOpen()then return end
-    if Shop.mode=='buy' and (input:wasPressed('b') or input:wasPressed('start') or
-      (input:wasPressed('a') and Shop.cursor==#stock+1)) then self:close();return end
-    self.proxy.money=#U.s.spheres;self.proxy.bag=self.session.bag
-    local before=self.proxy.money
-    Shop.handleInput(input)
-    local spent=before-self.proxy.money
-    -- Native shop charges only after Bag.canAdd and Bag.add both succeed.
+  -- The engine drives the shop; every key it reads, we settle the price in
+  -- Spheres (the native shop charges only after Bag.canAdd and Bag.add both
+  -- succeed, so a full Bag costs nothing).
+  local handle=Shop.handleInput
+  Shop.handleInput=function(input,...)
+    if not E:isOpen() then return handle(input,...) end
+    E.proxy.money=#U.s.spheres;E.proxy.bag=E.session.bag
+    local before=E.proxy.money
+    local result=handle(input,...)
+    local spent=before-(E.proxy and E.proxy.money or before)
     for _=1,spent do
       local smallest=1
       for i,p in ipairs(U.s.spheres)do if p.size<U.s.spheres[smallest].size then smallest=i end end
       table.remove(U.s.spheres,smallest)
     end
-  end
-  function E:draw(background)
-    local g=love.graphics
-    self.canvas=self.canvas or g.newCanvas(240,160);self.canvas:setFilter('nearest','nearest')
-    -- Render at native coordinates so the shop's pixel scissor clips correctly.
-    g.push('all');g.setCanvas(self.canvas);g.origin();g.clear();g.setColor(1,1,1)
-    g.draw(background,0,0);Shop.draw();g.pop()
-    g.setColor(1,1,1);g.draw(self.canvas,0,0)
+    return result
   end
   return E
 end

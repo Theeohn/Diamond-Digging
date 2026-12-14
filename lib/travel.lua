@@ -1,9 +1,35 @@
--- The Diamond Digging key item: sold once at any PokeMart, used from the
--- Bag to save and enter the Underground.
-return function(U,build,A)
-  local T={ID='DIAMOND_DIGGING'}
+-- The Mining Tools key item: sold once at any PokeMart, used from the Bag
+-- to save and enter the Underground.  Its id is MINING_TOOLS; saves from
+-- 0.3.x and 0.4.0 hold it as DIAMOND_DIGGING, which Bag.migrate renames
+-- when the save loads (and a registered SELECT item with it).
+return function(U,Maps,A,warp)
+  local T={ID='MINING_TOOLS',OLD='DIAMOND_DIGGING',NAME='Mining Tools'}
   local Items=require('src.core.game3.items_data')
   local Bag=require('src.core.game3.bag')
+
+  -- the old id becomes the new one in every pocket, before the engine
+  -- rebuilds the bag's stacks; one copy at most, as a key item
+  local migrate=Bag.migrate
+  function Bag.migrate(bag,...)
+    if type(bag)=='table' and type(bag.pockets)=='table' then
+      local seen=false
+      for _,slots in pairs(bag.pockets)do
+        if type(slots)=='table' then
+          for i=#slots,1,-1 do
+            local slot=slots[i]
+            if type(slot)=='table' and (slot.id==T.OLD or slot.id==T.ID) then
+              if seen then table.remove(slots,i) else seen=true; slot.id=T.ID; slot.qty=1 end
+            end
+          end
+        end
+      end
+      if type(bag.stacks)=='table' then bag.stacks[T.OLD]=nil end
+    end
+    return migrate(bag,...)
+  end
+  function T.migrateSession(session)
+    if type(session)=='table' and session.registeredItem==T.OLD then session.registeredItem=T.ID end
+  end
   local Shop=require('src.ui.game3.shop_menu')
   local BagChrome=require('src.ui.game3.bag_chrome')
   local iconImage=BagChrome.iconImage
@@ -36,13 +62,14 @@ return function(U,build,A)
   local Sections=require('src.import.gba.map_sections_extract')
   local info=Items.info
   Items.info=function(id)
-    if id==T.ID then return {id=T.ID,name='Diamond Digging',pocket='KEY_ITEMS',fieldUse='diamond_digging',price=500,
-      description='An explorer kit for entering\nthe Underground.',importance=1,registrability=0,battleUsage=0}end
+    if id==T.ID then return {id=T.ID,name=T.NAME,pocket='KEY_ITEMS',fieldUse='diamond_digging',price=500,
+      description='A pick, a hammer and a\nlamp for the Underground.',importance=1,registrability=0,battleUsage=0}end
     return info(id)
   end
   local sectionInfo=Sections.getInfo
   Sections.getInfo=function(sec,id,floor)
     if id==U.MAP then return {id='MAPSEC_DIAMOND_UNDERGROUND',name='The Underground',rawName='The Underground',floorNum=0,resolved=true}end
+    if id==U.BASE then return {id='MAPSEC_DIAMOND_UNDERGROUND',name='Secret Base',rawName='Secret Base',floorNum=0,resolved=true}end
     return sectionInfo(sec,id,floor)
   end
   local function owned(s)return s and ((s.meta and s.meta.diamondDiggingPurchased) or (s.bag and Bag.has(s.bag,T.ID,1)))end
@@ -81,20 +108,21 @@ return function(U,build,A)
     end
     return result
   end
+  local function underground(s)return s and (s.map==U.MAP or s.map==U.BASE)end
   -- nil when the Underground can open, else the reason it can't
-  function T.blocked()
+  function T.blocked(game)
     if A.state~='ready' then A.check() end
     if A.state~='ready' then return A.reason() end
-    local ok,err=U:world(A)
+    local ok,err=Maps.build(game)
     if not ok then return err end
   end
   function T.prompt(game)
     local s=game and game.session
-    if not s or s.map==U.MAP or Warp.isBusy()then return end
+    if not s or underground(s) or Warp.isBusy()then return end
     Field.lock()
-    local why=T.blocked()
+    local why=T.blocked(game)
     if why then Message.show(why,function()Field.unlock()end);return end
-    Message.showStay('Are you ready to enter the Underground?',{speed=0})
+    Message.showStay('Are you ready to go down to the Underground?',{speed=0})
     Choice.yesNo(function(yes)
       Message.close()
       if not yes then Field.unlock();return end
@@ -105,21 +133,32 @@ return function(U,build,A)
       local ok,saved=pcall(game.saveGame,game)
       if not ok or saved~=true then
         state.returnLocation=old
-        Message.show('The game could not be saved. You have not entered the Underground.',function()Field.unlock()end)
+        Message.show('The game could not be saved. You have not gone down.',function()Field.unlock()end)
         return
       end
-      build(game)
       Field.unlock()
-      local warped,err=Warp.request(nil,game,U.MAP,4,4,'down',{fade=false})
-      if not warped then Message.show('Could not enter the Underground: '..tostring(err))end
+      -- back where you last stood down there, on open floor
+      local x,y=state.x,state.y
+      if not U:open(x,y) then x,y=U:nearest(x,y) end
+      state.inBase=false
+      warp(U.MAP,x,y,state.facing or 'down')
     end,{left=20,top=6})
   end
+  -- used down here: the Explorer Kit
+  T.kit=nil
   local use=ItemUse.useField
   ItemUse.useField=function(session,bag,id,...)
     if id~=T.ID then return use(session,bag,id,...)end
     local game=Runtime._game
-    if not game or not Bag.has(bag,T.ID,1)then return false,'none','You do not have Diamond Digging.'end
-    if session.map==U.MAP or Warp.isBusy()then return false,'none','Diamond Digging cannot be used right now.'end
+    if not game or not Bag.has(bag,T.ID,1)then return false,'none','You do not have the Mining Tools.'end
+    if Warp.isBusy()then return false,'none','The Mining Tools cannot be used right now.'end
+    if underground(session) then
+      if T.kit then
+        if ItemUse.setUpOnFieldCallback(T.kit) then return true,'escape' end
+        T.kit();return true,'diamond_digging'
+      end
+      return false,'none','Open the Explorer Kit from the START menu.'
+    end
     local cb=function()T.prompt(game)end
     if ItemUse.setUpOnFieldCallback(cb) then return true,'escape' end
     cb();return true,'diamond_digging'
