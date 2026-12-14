@@ -1,17 +1,24 @@
 # Diamond Digging
 
-The Sinnoh Underground in **FireRed** and **LeafGreen**, for the
+The Sinnoh Underground in **FireRed**, **LeafGreen**, **Ruby**, **Sapphire**
+and **Emerald**, for the
 [Gen1Recomp Deluxe project](https://github.com/bryanthaboi/gen1recomp). Buy
 the Mining Tools at a PokéMart, use them from the Bag, and dig shining walls
 for spheres, fossils and stones, trade with the Hikers down there, decorate
 a Secret Base, and take on Cynthia.
 
-Everything the Underground draws (the tunnels, the 138 Secret Base goods,
-the mining board and its buried treasure, the dig effects, the radar and
-Cynthia herself) is read from **your own Pokémon Platinum dump** the first
-time the mod starts. Nothing from the games ships with the mod.
+The Underground is a real cave of the game you are playing: the mod reads
+the Underground's *layout* from **your own Pokémon Platinum dump** and builds
+it from that game's own cave art (Mt. Moon's in FireRed and LeafGreen,
+Granite Cave's in Hoenn), so walls, depth, zoom, Free Roam and followers
+behave as in any vanilla cave. The 138 Secret Base goods (flattened to
+pictures), the mining board and its buried treasure, the dig effects, the
+radar and Cynthia herself also come from your Platinum dump the first time
+the mod starts. Nothing from the games ships with the mod, and nothing is
+drawn from a ROM you did not import. Cynthia is Cynthia in every game.
 
-**Status: 0.4.2.** Needs gen1recomp 0.4.12 or newer. What's new is in
+**Status: 0.5.0.** Needs gen1recomp 0.4.12 or newer. Emerald is marked beta
+by the engine itself; Kanto Gear (below) is FireRed and LeafGreen only. What's new is in
 [CHANGELOG.md](CHANGELOG.md).
 
 ## Pairs best with Kanto Gear on a second screen
@@ -47,24 +54,40 @@ lit and collided with like any other NPC.
 
 ## What you need
 
-- gen1recomp 0.4.12 or newer, with FireRed or LeafGreen imported.
+- gen1recomp 0.4.12 or newer, with FireRed, LeafGreen, Ruby, Sapphire or
+  Emerald imported.
 - A Pokémon Platinum `.nds` dump. US Platinum (either revision) is checked
   file by file against the known dump; other regions are used as they are.
 
 ## Install
 
 1. In the game's launcher, use **Import mod .zip** (or drag
-   `diamond_digging-0.4.2.zip` onto the game window). Or unzip it into a
+   `diamond_digging-0.5.0.zip` onto the game window). Or unzip it into a
    `diamond_digging` folder inside the game's `mods` folder.
 2. The mod asks for **Pokemon Platinum (.nds)** in its imports. Pick your
    dump. The launcher copies it into the mod's own `baseroms/` folder.
-3. Enable **Diamond Digging** for FireRed or LeafGreen (Mod Manager, `F10`).
+3. Enable **Diamond Digging** for the game you play (Mod Manager, `F10`).
 
 The first time the game starts with the mod, it builds the Underground from
 your dump into the mod's cache, a few milliseconds each frame. It takes about
 a second of work in total, so it's normally finished while you're still on
 the title screen. After that it loads from the cache. It builds again only if
 you import a different dump or install a new version.
+
+## Updating
+
+The launcher's **Check for updates** reads this repository's GitHub
+**Releases** (`github` in `manifest.json`), not its files or tags. For it to
+offer a new version, the repository needs a published (not draft) Release
+whose tag is the version (`0.5.0` or `v0.5.0`) with the mod's zip attached,
+named `diamond_digging-<version>.zip` (the zip with `manifest.json` at its
+root, not the source zip and not GitHub's automatic "Source code" archive).
+The launcher takes the most recently *created* non-pre-release release as the
+newest, so publish releases in version order. It caches answers for six hours;
+Check for updates forces a fresh look. Your Platinum dump in `baseroms/` is
+kept through an update. The first start after 0.5.0 rebuilds the cache once
+(its contents changed). In the source repository, delete `lib/world3d.lua`:
+0.5.0 no longer has it.
 
 Coming from 0.4.0 or from Diamond Underground - FireRed (0.3.x): your
 Underground progress and the key item carry over (the old key item becomes
@@ -122,12 +145,11 @@ This recreates the Underground's play; it isn't the DS game's own code.
 - Single player only: no other players, flags or flag ranks.
 - The Underground's regions aren't joined, so the Mining Tools has a region
   picker.
-- The view is the game's own overhead camera, with Platinum's 3D models
-  standing up from the ground, rather than the DS camera. Characters are
-  flat sprites standing in that scene.
-- Music and sounds are FireRed's.
+- The Underground is drawn as a cave of the game you play, not as Platinum's
+  3D tunnels: the layout is Platinum's, the walls and floors are the game's.
+- Secret Base goods are flat pictures made from Platinum's models; tall ones block only their footprint and you walk behind them.
+- Music and sounds are the played game's.
 - Trader prices, stock and sphere growth are this mod's own numbers.
-- The Cardboard Box is Platinum's 3D box (Diamond's was a flat picture).
 
 ## How it works
 
@@ -137,28 +159,28 @@ opens the card's file table and the archives it needs:
 
 | Archive | For |
 | --- | --- |
-| `fielddata/mapmatrix/map_matrix.narc`, `land_data/land_data.narc` | the 15x15 Underground map, its models and collision |
-| `fielddata/areadata/area_data.narc`, `area_map_tex/map_tex_set.narc` | the tunnels' textures |
-| `fielddata/areadata/area_build_model/area_build.narc`, `build_model/build_model.narc` | each Secret Base good's model |
+| `fielddata/mapmatrix/map_matrix.narc`, `land_data/land_data.narc` | the 15x15 Underground map's layout (collision) |
+| `fielddata/areadata/area_build_model/area_build.narc`, `build_model/build_model.narc` | each Secret Base good's model, flattened to a picture |
 | `data/ug_parts.narc`, `ug_fossil.narc`, `ug_anim.narc` | buried objects, the mining board, dig effects |
 | `data/underg_radar.narc` | the radar backdrop |
 | `poketool/trgra/trfgra.narc`, `data/mmodel/mmodel.narc` | Cynthia's battle picture and overworld frames |
 
-The 3D models (NSBMD) become flat triangle lists with lighting baked into
-their colours, and textures (all seven DS formats) become RGBA, plus 4x
-Scale2x copies. The 2D graphics (NCGR, NCLR, NSCR, NCER) are drawn the way
-the hardware draws them. It all goes into the mod's cache
-(`mod_cache/diamond_digging/` in the game's save folder, never inside your
-saves), compressed with LZ4: about 3 MB.
+Each good's 3D model (NSBMD) is rendered once, in software
+(`lib/rom/raster.lua`), into a small picture seen from the front and above;
+textures (all seven DS formats) become RGBA. The 2D graphics (NCGR, NCLR,
+NSCR, NCER) are drawn the way the hardware draws them. It all goes into the
+mod's cache (`mod_cache/diamond_digging/` in the game's save folder, never
+inside your saves), compressed with LZ4.
 
 In the game, the Underground (480x480 cells) and the Secret Base (32x32) are
-field maps whose collision comes from Platinum's. A render pipeline
-(`lib/world3d.lua`) claims the field on those two maps only. It draws the 3D
-tunnels at full window resolution, with the ground matched cell for cell to
-the field, and has the engine draw its characters into the same picture
-with the depth buffer on, so walls in front of a character hide it. It switches itself
-off on every other map, so Tilt and other display modes are untouched
-elsewhere.
+cave maps of the played game, named with that game's map-id prefix (`FR_`,
+`RU_`, `SA_`, `EM_`). `lib/cave.lua` learns, from the game's own caves, which
+metatile it puts where (for each cell: which of its neighbours are open), and
+dresses Platinum's layout the same way, copying the game's real collision and
+elevation. Shining walls, buried Spheres, your base's door (the game's own overworld cave mouth), its PC, boulders
+and decorations are the field's own objects (`lib/marks.lua`), drawn and
+sorted by the engine like any NPC. Their small pictures are drawn in code or
+come from the flattened goods.
 
 ## Testing
 
@@ -169,7 +191,7 @@ luajit mods/diamond_digging/tests/run.lua
 ```
 
 It checks the readers, then boots the mod on FireRed and LeafGreen through
-the engine's own mod loader and sandbox (key item, render pipeline). With a
+the engine's own mod loader and sandbox (key item). With a
 dump at `mods/diamond_digging/baseroms/platinum.nds`, it also runs the full
 build through `mod.imports` and `mod.cache` and loads the world it made.
 `PLATINUM_ROM=<dump> luajit tests/extract_rom.lua` runs the build on its own,

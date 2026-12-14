@@ -72,7 +72,7 @@ love.timer = love.timer or {}
 love.timer.getTime = love.timer.getTime or os.clock
 
 local runs = {}
-for _, version in ipairs({ "firered", "leafgreen" }) do
+for _, version in ipairs({ "firered", "leafgreen", "ruby", "sapphire", "emerald" }) do
   local GameVersion = require("src.core.GameVersion")
   if GameVersion.set then pcall(GameVersion.set, version) end
   local ok, res = pcall(Sdk.loadMod, MOD, { generation = 3, data = Sdk.gen3Data() })
@@ -96,14 +96,13 @@ for _, version in ipairs({ "firered", "leafgreen" }) do
     local keys = old.pockets.KEY_ITEMS
     check(#keys == 1 and keys[1].id == "MINING_TOOLS" and keys[1].qty == 1,
       version .. ": old key item id carried over")
-    -- the 3D pipeline is registered, off until the player is down there
+    -- the mod claims no render pipeline any more: the engine draws the cave
     local Pipelines = require("src.render.Pipelines")
     Pipelines.install(res.data)
     Pipelines.applyOptions({})
     local found
     for _, e in ipairs(Pipelines.list()) do if e.def.label == "UNDERGROUND" then found = e end end
-    check(found ~= nil and found.def.gen3 == true and found.def.keepTilt == true and found.def.actors == "mod", version .. ": pipeline registered")
-    check(found and Pipelines.level(found.id) == 0, version .. ": pipeline off on the surface")
+    check(found == nil, version .. ": no render pipeline")
     res.release()
   end
 end
@@ -122,10 +121,15 @@ if run and run.ex and romThere then
   print(("built in %.2fs; %s"):format(os.clock() - t0, A.index and A.index.game or "?"))
   if A.index then
     eq(A.index.map.width, 480, "map width")
-    eq(#A.index.map.land, 225, "map chunks")
+    eq(A.index.map.chunksWide, 15, "map chunks")
     local goods = 0
     for _ in pairs(A.index.goods) do goods = goods + 1 end
     eq(goods, 138, "goods")
+    for id = 1, 138 do
+      local im = A.index.goods[id]
+      -- 129 and 130 are the base's entrance mats, paper thin by design
+      check(im and (id >= 129 and id <= 130 or (im.w >= 8 and im.h >= 8)), "good icon " .. id)
+    end
     check(#(A.collision() or "") == 480 * 480, "collision")
     -- a second check finds the cache current
     A.state = "missing"

@@ -3,6 +3,67 @@
 Format: [keep a changelog](https://keepachangelog.com/en/1.1.0/).
 Version headings match `manifest.json`'s `version`.
 
+## [0.5.0] - 2026-12-14
+
+- Walls: rockfaces are whole, with every corner present. Rubble tiles are no longer used as corners (FireRed/LeafGreen), and water or ledge tiles are no longer learned as cave rock (Ruby/Sapphire/Emerald).
+
+The Underground is now a real cave of the game you are playing, and the mod
+works in Ruby, Sapphire and Emerald as well as FireRed and LeafGreen.
+
+### Added
+- **Hoenn.** Ruby, Sapphire and Emerald are supported. The maps wear the played
+  game's own map-id prefix (`RU_`, `SA_`, `EM_`), the traders are Hoenn's
+  hiker, and the cave is dressed in Hoenn's cave art. (Emerald is still marked
+  beta by the engine itself. Kanto Gear is a FireRed and LeafGreen feature, so
+  the second-screen mining board stays there.)
+- `lib/cave.lua`: reads how the game builds its own caves (Mt. Moon in
+  FireRed and LeafGreen, Granite Cave in Hoenn) and builds the Underground and
+  the Secret Base from the same pieces, with the game's real walls, floors
+  and collision.
+
+### Changed
+- **No more 3D tunnels.** From the player's Platinum dump the mod now reads
+  only the Underground's *layout* (which cells are open) and translates it
+  into the played game's own cave tiles. Walls, occlusion, zoom, Free Roam,
+  followers and sprite or tileset mods behave exactly as in any vanilla cave,
+  and the cave's art can be swapped like any other map's.
+- Secret Base goods are flat pictures (the models are rendered once into small
+  sprites when the cache is built), placed as field objects. Boulders, the PC
+  and your decorations stand on the base's floor like any other object.
+- Shining walls are a sparkle, buried Spheres are small coloured Spheres, and
+  your base's entrance is a dark doorway, all as field objects instead of
+  overlays.
+- Cynthia stays Cynthia in every game.
+- Thick rock in FireRed and LeafGreen is filled with the sandy plateau tiles
+  from Mt. Moon (two tiles, alternating by row) instead of the flat black void
+  Mt. Moon uses for its deepest rock. Hoenn's rock is unchanged.
+- Your base's entrance is the cave mouth the game itself puts on the
+  overworld (the tile at Route 4's Mt. Moon entrance in FireRed and LeafGreen,
+  Route 106's Granite Cave entrance in Hoenn), copied at runtime from your own
+  ROM.
+- Decorations stand on their footprint only; you can walk behind a tall one
+  and it covers you, as any object would.
+- The Platinum cache now holds the layout, the flat goods, the mining art,
+  the radar and Cynthia. It is rebuilt once on first start after updating
+  (smaller than before; the 3D land models are no longer kept).
+
+### Removed
+- The 3D renderer and the depth-sorted actor drawing of 0.4.2 (the engine's
+  own cave drawing replaces both).
+
+### Known
+- Decoration pictures have a dark outline from the Platinum models.
+
+## [0.4.21] - 2026-12-14
+
+Hotfix. No change to how the mod plays; the Underground, saves and the Platinum
+cache are exactly as in 0.4.2 (the cache is kept, not rebuilt).
+
+### Changed
+- Version 0.4.21, so the launcher's updater has a newer release to find from
+  0.4.2 (0.4.21 is newer than 0.4.2: the third number is 21, not 2.1).
+- README: what a GitHub Release needs for the updater to see it.
+
 ## [0.4.2] - 2026-12-14
 
 ### Fixed

@@ -3,12 +3,13 @@
 -- The player walks them with the engine's movement and collision, so
 -- anything that changes walking (Free Roam, running, follower Pokemon,
 -- player sprite packs) works down here exactly as on the surface.  The
--- tiles under them are a Mt. Moon stand-in that never shows: lib/world3d.lua
--- draws the Platinum tunnels over the field instead.
+-- tiles are the game's own cave art, learned from its real caves by
+-- lib/cave.lua; only Platinum's layout is used.
 --
 -- Underground: 480x480 cells, open where Platinum's collision is open.
 -- Secret Base: 32x32 cells around the 12x12 room of land model 649, with
 -- decorations and boulders blocking as they are placed.
+local need = ...
 return function(U, A, mod)
   local M = {}
   local Map = require('src.core.game3.map')
@@ -20,34 +21,28 @@ return function(U, A, mod)
   M.BASE_DOOR = { { 15, 22 }, { 16, 22 } }
   M.BASE_START = { x = 15, y = 21 }
 
-  local floorCell, wallCell, pair, source
+  local Cave = need('cave')()
+  M.cave = Cave
+  local pair, source
   local function tiles(game)
-    if floorCell then return true end
-    source = game.data.maps.FR_MT_MOON_1F or game.data.maps.FR_MT_MOON_B1F
-    if not source then return false, 'Cave data is missing. Import the game again.' end
-    Map.ensureMidLayout(game, source.id or 'FR_MT_MOON_1F', source)
-    local floor, wall
-    for _, c in ipairs(source.midLayout.cells) do
-      if not floor and c.elev == 3 and c.coll == 0 then floor = c.mid end
-      if not wall and c.coll ~= 0 then wall = c.mid end
-      if floor and wall then break end
-    end
-    if not floor then return false, 'No cave floor found in Mt. Moon.' end
-    -- shared records: every open cell is the same table, every wall another
-    floorCell = { mid = floor, coll = 0, elev = 3 }
-    wallCell = { mid = wall or floor, coll = 1, elev = 3 }
-    pair = source.midLayout.pair or source.pair
+    if Cave.learned then return true end
+    local ok, why = Cave.learn(game)
+    if not ok then return false, why end
+    source, pair = Cave.template, Cave.pair
     return true
   end
 
   local function mapDef(id, name, w, h, cells)
+    local tl = source.midLayout
     return {
       id = id, name = name, width = w, height = h, pair = pair, tileset = source.tileset, native = true,
-      environment = 'CAVE', kind = 'cave', mapType = 4, cave = 0, music = source.music,
+      environment = 'CAVE', kind = 'cave', mapType = source.mapType or 4, cave = source.cave or 0,
+      music = source.music,
       showMapName = 0, weather = 0, bikingAllowed = 0, allowRunning = 1, allowEscaping = 0,
       connections = {}, warps = {}, objects = {}, coordEvents = {}, bgEvents = {}, mapScripts = {},
-      midLayout = Layout.fromDecoded({ width = w, height = h, cells = cells, borderWidth = 1, borderHeight = 1,
-        borderMids = { wallCell.mid } }, id, pair),
+      midLayout = Layout.fromDecoded({ width = w, height = h, cells = cells,
+        borderWidth = tl.borderWidth or 1, borderHeight = tl.borderHeight or 1,
+        borderMids = tl.borderMids or { Cave.fill.mid } }, id, pair),
     }
   end
 
@@ -63,20 +58,17 @@ return function(U, A, mod)
     if not okWorld then return false, why end
     if not maps[U.MAP] then
       local w, h, col = U.map.width, U.map.height, U.collision
-      local cells, byte = {}, string.byte
-      for i = 1, w * h do cells[i] = byte(col, i) == 1 and floorCell or wallCell end
+      local byte = string.byte
+      local cells = Cave.dress(w, h, function(x, y) return byte(col, y * w + x + 1) == 1 end)
       maps[U.MAP] = mapDef(U.MAP, 'The Underground', w, h, cells)
     end
     if not maps[U.BASE] then
-      local cells = {}
-      for y = 0, BASE_W - 1 do
-        for x = 0, BASE_W - 1 do
-          local open = x >= 10 and x <= 21 and y >= 10 and y <= 21 and not ((x == 15 or x == 16) and y == 12)
-          for _, d in ipairs(M.BASE_DOOR) do if d[1] == x and d[2] == y then open = true end end
-          cells[y * BASE_W + x + 1] = open and floorCell or wallCell
-        end
+      local function open(x, y)
+        local o = x >= 10 and x <= 21 and y >= 10 and y <= 21 and not ((x == 15 or x == 16) and y == 12)
+        for _, d in ipairs(M.BASE_DOOR) do if d[1] == x and d[2] == y then o = true end end
+        return o
       end
-      maps[U.BASE] = mapDef(U.BASE, 'Secret Base', BASE_W, BASE_W, cells)
+      maps[U.BASE] = mapDef(U.BASE, 'Secret Base', BASE_W, BASE_W, Cave.dress(BASE_W, BASE_W, open))
     end
     return true
   end
@@ -109,7 +101,7 @@ return function(U, A, mod)
     for key in pairs(blocked) do
       local x, y = key % 1024, math.floor(key / 1024)
       if not layout.overrides[key] then
-        layout:applyOverride(x, y, floorCell.mid, 1, 3)
+        layout:applyOverride(x, y, Cave.floor.mid, Cave.wallColl, Cave.floorElev)
         Collision.patchCell(U.BASE, def, x, y)
       end
     end
@@ -119,12 +111,15 @@ return function(U, A, mod)
   -- Cynthia's Platinum frames become an overworld sprite of the engine's
   -- own kind, so the field draws, faces and collides her like anyone else.
   M.CYNTHIA_GFX = 0x7D1D
-  M.HIKER_GFX = 56 -- FireRed and LeafGreen share their object graphics ids
+  M.HIKER_GFX = 56 -- FireRed and LeafGreen share their object graphics ids; Hoenn's hiker is 55
+  do
+    local ok, Profile = pcall(require, 'src.core.game3.profile')
+    if ok and Profile.active and (Profile.active() or {}).family == 'rse' then M.HIKER_GFX = 55 end
+  end
   local cynthiaSprite
   local function installCynthia()
     local Ow = require('src.core.game3.ow_sprites')
     Ow._loaded = Ow._loaded or {}
-    if Ow._loaded[M.CYNTHIA_GFX] then return true end
     if not cynthiaSprite then
       local image = A.image('npc/cynthia.img')
       if not image then return false end
@@ -136,6 +131,15 @@ return function(U, A, mod)
     end
     Ow._loaded[M.CYNTHIA_GFX] = cynthiaSprite
     return true
+  end
+
+  -- the engine resets its sprite table now and then; Cynthia goes back in
+  function M.keepSprites()
+    if cynthiaSprite then
+      local Ow = require('src.core.game3.ow_sprites')
+      Ow._loaded = Ow._loaded or {}
+      Ow._loaded[M.CYNTHIA_GFX] = cynthiaSprite
+    end
   end
 
   M.people = {} -- runtime object id -> { kind = 'vendor' | 'cynthia', vendor = v }
@@ -153,9 +157,12 @@ return function(U, A, mod)
       if id then M.people[id] = { kind = 'vendor', vendor = v } end
     end
     if installCynthia() and U.cynthia then
-      local id = Objects.addRuntimeObject(U.MAP, { x = U.cynthia.x, y = U.cynthia.y, graphicsId = M.CYNTHIA_GFX,
+      local id = Objects.addRuntimeObject(U.MAP, { x = U.cynthia.x, y = U.cynthia.y, graphicsId = 16,
         facing = 'down', movementType = 8, elevation = 3 }, mod.id)
-      if id then M.people[id] = { kind = 'cynthia' } end
+      if id then
+        M.people[id] = { kind = 'cynthia' }
+        if M.pin then M.pin(id, M.CYNTHIA_GFX) end
+      end
     end
   end
 

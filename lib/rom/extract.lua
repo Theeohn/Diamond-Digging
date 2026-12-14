@@ -1,10 +1,10 @@
 -- Builds everything Diamond Digging draws from the player's own Pokemon
 -- Platinum dump, into the mod's cache (mod.cache, one folder per install):
 --
---   map/    the Underground's 16 land models, its collision and layout
---   goods/  the 138 Secret Base decorations
---   tex/    their textures
---   hd/     4x Scale2x copies of the textures and mining art
+--   map/    the Underground's collision (its layout; the game's own cave art
+--           is used to draw it, so no Platinum scenery is kept)
+--   goods/  the 138 Secret Base decorations, flattened to small pictures
+--   hd/     4x Scale2x copies of the mining art
 --   mining/ the mining board, dirt layers and every buried object
 --   fx/     the pick and hammer effects
 --   ui/     the radar backdrop used for the minimap
@@ -22,8 +22,9 @@ local N3 = need("rom/nitro3d")
 local G = need("rom/g2d")
 local Data = need("data")
 local Scale = need("rom/scale")
+local Raster = need("rom/raster")
 
-local Extract = { VERSION = "0.4.1-1" }
+local Extract = { VERSION = "0.5.0-1" }
 
 -- The archives used, with their SHA-1 in Pokemon Platinum (USA), which both
 -- revisions share (pret/pokeplatinum platinum.us/filesys.sha1).
@@ -84,21 +85,6 @@ function Extract.stamp(read, size)
   return ("%s|%s|%s|%d"):format(Extract.VERSION, tostring(size), header:sub(13, 16), Bin.reader(header).u16(0x15e))
 end
 
--- one model as the mesh file the renderer loads: a text line with the
--- size of a Lua table of parts, the table, then each part's floats
-local function meshFile(ctx, model, texPath)
-  local meta, blobs = {}, {}
-  for _, p in ipairs(model.parts) do
-    meta[#meta + 1] = {
-      texture = p.texture and texPath(p) or nil, count = p.count, alpha = p.alpha,
-      wrapS = p.wrapS, wrapT = p.wrapT,
-    }
-    blobs[#blobs + 1] = ctx.floats(p.verts)
-  end
-  local src = "return " .. serialize(meta)
-  return ("DDMESH1 %d\n"):format(#src) .. src .. table.concat(blobs)
-end
-
 function Extract.run(ctx)
   local done, total = 0, 1
   local function step(status)
@@ -127,7 +113,7 @@ function Extract.run(ctx)
     return arc[key]
   end
 
-  total = 16 + #Data.goods + #Data.mining + 6 + 23 + 2
+  total = #Data.goods + #Data.mining + 6 + 23 + 2
   local cache = ctx.cache
   local function write(path, bytes)
     local ok, err = cache:write(path, bytes)
@@ -176,27 +162,10 @@ function Extract.run(ctx)
   if hasAltitudes == 1 then p = p + mw * mh end
   local land = {}
   for i = 0, mw * mh - 1 do land[i + 1] = m.u16(p + i * 2) end
-  local texSetIndex = Bin.reader(archive("area").member(Extract.AREA), "area data").u16(2)
-  local texSet = N3.btx(archive("maptex").member(texSetIndex))
-  local mapTex = {}
-  local function mapTexture(part)
-    local key = part.texture .. "|" .. tostring(part.palette)
-    if not mapTex[key] then
-      local tex = texSet.textures[part.texture]
-      local pal = part.palette and texSet.palettes[part.palette]
-      local path = "tex/map_" .. part.texture .. ".img"
-      art(path, tex.width, tex.height, N3.decode(texSet, tex, tex.format ~= 7 and pal or nil))
-      mapTex[key] = path
-    end
-    return mapTex[key]
-  end
-
   local W, H = mw * 32, mh * 32
   local collision = {}
   for i = 1, W * H do collision[i] = 0 end
-  local unique, models = {}, {}
   for i, id in ipairs(land) do
-    if not unique[id] then unique[id] = true; models[#models + 1] = id end
     local data = archive("land").member(id)
     local r = Bin.reader(data, "land data " .. id)
     local cx, cy = (i - 1) % mw, math.floor((i - 1) / mw)
@@ -206,21 +175,12 @@ function Extract.run(ctx)
       collision[y * W + x + 1] = Bin.bits(attr, 15, 1) == 0 and 1 or 0
     end
   end
-  table.sort(models)
   local chars = {}
   for i = 1, #collision, 4096 do
     chars[#chars + 1] = string.char(unpack(collision, i, math.min(#collision, i + 4095)))
   end
   write("map/collision.bin", table.concat(chars))
-  for _, id in ipairs(models) do
-    local data = archive("land").member(id)
-    local r = Bin.reader(data, "land data " .. id)
-    local a, b, c = r.u32(0), r.u32(4), r.u32(8)
-    local model = N3.model(data:sub(16 + a + b + 1, 16 + a + b + c), texSet, Extract.LIGHT)
-    write(("map/land_%d.mesh"):format(id), meshFile(ctx, model, mapTexture))
-    step("Underground tunnels")
-  end
-  index.map = { width = W, height = H, chunksWide = mw, chunksHigh = mh, land = land, base = models[1] }
+  index.map = { width = W, height = H, chunksWide = mw, chunksHigh = mh }
 
   -- Secret Base goods: the area's prop list gives each good's model
   local set = Bin.reader(archive("propsets").member(Extract.AREA), "prop set")
@@ -228,21 +188,22 @@ function Extract.run(ctx)
   for _, good in ipairs(Data.goods) do
     local id = set.u16(2 + (good.id - 1) * 2)
     local model = N3.model(archive("props").member(id), nil, Extract.LIGHT)
-    local done_ = {}
+    local cached = {}
     local function goodTexture(part)
       local key = part.texture .. "|" .. tostring(part.palette)
-      if not done_[key] then
-        local s = part.set
-        local tex = s.textures[part.texture]
-        local pal = part.palette and s.palettes[part.palette]
-        local path = ("tex/prop_%d_%s.img"):format(id, part.texture)
-        art(path, tex.width, tex.height, N3.decode(s, tex, tex.format ~= 7 and pal or nil))
-        done_[key] = path
+      if not cached[key] then
+        local set_ = part.set
+        local tex = set_.textures[part.texture]
+        local pal = part.palette and set_.palettes[part.palette]
+        cached[key] = { w = tex.width, h = tex.height, rgba = N3.decode(set_, tex, tex.format ~= 7 and pal or nil) }
       end
-      return done_[key]
+      return cached[key]
     end
-    write(("goods/prop_%d.mesh"):format(id), meshFile(ctx, model, goodTexture))
-    index.goods[good.id] = id
+    local w, h, rgba, box = Raster.icon(model, goodTexture, { px = 16, supersample = 2 })
+    if w then
+      ctx.image(("goods/icon_%d.img"):format(good.id), w, h, rgba)
+      index.goods[good.id] = { id = id, w = w, h = h, tiles = box.width }
+    end
     step("Secret Base goods")
   end
 

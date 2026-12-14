@@ -1,7 +1,7 @@
 -- Sharing metadata.  Read by tooling and the manager detail pane; never by
 -- the loader's merge.
 return {
-  summary = "The Sinnoh Underground in FireRed and LeafGreen, part of the game's own overworld, built from your own Pokemon Platinum dump.",
+  summary = "The Sinnoh Underground in FireRed, LeafGreen, Ruby, Sapphire and Emerald: a real cave of the game you are playing, laid out from your own Pokemon Platinum dump.",
   author = "Theeohn",
   contact = "",
   tags = { "underground", "mining", "secret-base", "sinnoh", "platinum", "gameplay" },
@@ -15,12 +15,13 @@ return {
       "Cynthia, visiting in the third region, with her six-Pokemon team",
     },
     changed = {
-      "everything the Underground draws comes from the player's own Pokemon Platinum dump (a required import), built into the mod's cache on first start",
-      "the Underground and Secret Base are field maps: zoom, Free Roam, followers and sprite mods work there",
+      "the Underground's layout, the Secret Base goods (as flat pictures), the mining art and Cynthia come from the player's own Pokemon Platinum dump (a required import), built into the mod's cache on first start; the caves are drawn with the played game's own cave art",
+      "the Underground and Secret Base are real cave maps of the game: zoom, Free Roam, followers and sprite or tileset mods work there",
+      "Ruby, Sapphire and Emerald are supported alongside FireRed and LeafGreen",
     },
     known = {
       "single player only: no flags, ranks or other players",
-      "music and sounds are FireRed's",
+      "music and sounds are the played game's",
       "the Underground's regions are reached from a picker in the Mining Tools",
     },
   },

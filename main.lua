@@ -18,7 +18,8 @@
 --   lib/rom/             the DS readers and the extractor that runs them
 --   lib/core.lua         Underground state, mining, spheres, bases
 --   lib/maps.lua         the Underground and Secret Base as field maps
---   lib/world3d.lua      the 3D tunnels, as the field's render pipeline
+--   lib/cave.lua         dresses a layout in the game's own cave art
+--   lib/marks.lua        shining walls, Spheres, base furniture as field objects
 --   lib/ui.lua           menus, traders and talk, in the game's own windows
 --   lib/mining.lua       the mining minigame (keys, mouse, touch)
 --   lib/hud.lua          the radar minimap and placement help
@@ -44,6 +45,15 @@ end
 
 local A = need("assets")
 local U = need("core").new(mod, need("data"))
+-- The Underground's maps wear the played game's own map-id prefix, which the
+-- engine needs to treat them as maps of that game (FR_, EM_, ...).
+do
+  local okP, Profile = pcall(require, 'src.core.game3.profile')
+  local prefix = okP and Profile.active and (((Profile.active() or {}).map or {}).prefixes or {})[1]
+  if type(prefix) == 'string' and prefix ~= '' then
+    U.MAP, U.BASE = prefix .. 'DIAMOND_UNDERGROUND', prefix .. 'DIAMOND_SECRET_BASE'
+  end
+end
 local Map = require('src.core.game3.map')
 local Runtime = require('src.core.game3.runtime')
 local Warp = require('src.core.game3.warp')
@@ -77,8 +87,9 @@ end
 A.check()
 
 local Maps = need('maps')(U, A, mod)
-local W3 = need('world3d')(U, A, mod)
-W3.register()
+local Marks = need('marks')(U, A, mod)
+Maps.pin = Marks.pin
+Marks.cave = Maps.cave
 local Hud = need('hud')(U, A)
 
 local function ours(id) id = id or Map.current; return id == U.MAP or id == U.BASE end
@@ -127,7 +138,7 @@ UI = need('ui')(U, {
   place = function(id)
     placement = { id = id, x = math.max(10, math.min(21, U.s.bx or 15)), y = math.max(10, math.min(21, (U.s.by or 20) - 2)) }
     placementNote = nil
-    W3.placement = placement
+    Marks.cursor = placement
   end,
   transfer = function(id)
     local key = id:gsub('^MINING_TREASURE_', ''):gsub('^MINING_', '')
@@ -151,7 +162,7 @@ local Gear = need('gear')(mod, {
 })
 Gear.register()
 
--- ------- maps: build ours on demand, switch the 3D pipeline with them
+-- ------- maps: build ours on demand
 local originalLoad = Map.load
 Map.load = function(owner, game, id, opts)
   if ours(id) then
@@ -162,6 +173,8 @@ Map.load = function(owner, game, id, opts)
     end
     local ok, why = Maps.build(game)
     if not ok then
+      if mod.log then pcall(mod.log, mod, 'warn', 'cannot build the Underground: %s', tostring(why)) end
+      print('[diamond_digging] cannot build the Underground: ' .. tostring(why))
       -- no Underground to load: put the explorer back on the surface
       local dest = U.s and U:returnLocation(game)
       if dest then return originalLoad(owner, game, dest.map, { x = dest.x, y = dest.y, facing = dest.facing }) end
@@ -170,9 +183,9 @@ Map.load = function(owner, game, id, opts)
     U:state(game.session or Runtime.getSession())
   end
   local result = originalLoad(owner, game, id, opts)
-  W3.engage(ours(id))
   if id == U.MAP then Maps.spawn()
   elseif id == U.BASE then Maps.syncBase() end
+  if ours(id) then Marks.sync(true) end
   return result
 end
 
@@ -232,10 +245,15 @@ Game.fixedUpdate = function(game, dt)
     lastSession = game.session
     Travel.migrateSession(game.session)
     Maps.reset()
-    Mining.mine, placement, W3.placement = nil, nil, nil
+    Mining.mine, placement, Marks.cursor = nil, nil, nil
+    Marks.reset()
   end
   if game.phase == 'field' and ours() and U.s then
     Gear.pump(game, Mining)
+    Marks.tick(love.timer.getTime())
+    Maps.keepSprites()
+    Marks.sync(placement ~= nil)
+    Marks.pinAll()
     UI.radar = math.max(0, (UI.radar or 0) - dt)
     if Mining.active() then
       game.input:step()
@@ -254,11 +272,11 @@ Game.fixedUpdate = function(game, dt)
         end
       end
       if input:wasPressed('b') then
-        placement, W3.placement = nil, nil
+        placement, Marks.cursor = nil, nil
       elseif input:wasPressed('a') then
         local ok, msg = U:placeGood(placement.id, placement.x, placement.y)
         if ok then
-          placement, W3.placement = nil, nil
+          placement, Marks.cursor = nil, nil
           Maps.syncBase()
           sound('found')
           UI.say(msg)

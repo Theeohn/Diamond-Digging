@@ -9,11 +9,10 @@ local Extract = need("rom/extract")
 
 local A = {
   state = "missing", done = 0, total = 1, status = nil, message = nil,
-  index = nil, images = {}, meshes = {},
+  index = nil, images = {},
 }
 local IMPORT = "platinum"
 local BUDGET = 0.004
-local FORMAT = { { "VertexPosition", "float", 3 }, { "VertexTexCoord", "float", 2 }, { "VertexColor", "float", 4 } }
 
 local function log(level, fmt, ...)
   local l = mod.log
@@ -81,7 +80,7 @@ function A.check()
 end
 
 function A.start()
-  A.images, A.meshes, A.index = {}, {}, nil
+  A.images, A.index = {}, nil
   A.state, A.done, A.total, A.status, A.message = "building", 0, 1, "Opening the dump", nil
   local ctx = {
     read = reader(), cache = mod.cache, floats = floats, sha1 = sha1, stamp = A.stamp,
@@ -198,56 +197,30 @@ function A.image(path, upscaled)
   return im or nil
 end
 
-function A.scaleOf(path) return A.scales[path] or 1 end
-
--- A model as a list of { mesh, alpha }
-function A.model(path)
-  local m = A.meshes[path]
-  if m == nil then
-    m = false
-    local bytes = read(path)
-    local len, start
-    if bytes then len, start = bytes:match("^DDMESH1 (%d+)\n()") end
-    if len then
-      len = tonumber(len)
-      local chunk = load(bytes:sub(start, start + len - 1), "=" .. path, "t", {})
-      local okMeta, meta = pcall(chunk or error)
-      if okMeta and type(meta) == "table" then
-        m = {}
-        local pos = start + len
-        for _, part in ipairs(meta) do
-          local size = part.count * 36
-          if part.count > 0 then
-            local mesh = love.graphics.newMesh(FORMAT, part.count, "triangles", "static")
-            mesh:setVertices(love.data.newByteData(bytes:sub(pos, pos + size - 1)))
-            if part.texture then
-              local im = A.image(part.texture, true)
-              if im then
-                im:setWrap(part.wrapS or "clamp", part.wrapT or "clamp")
-                mesh:setTexture(im)
-              end
-            end
-            m[#m + 1] = { mesh = mesh, alpha = part.alpha or 1, textured = part.texture ~= nil }
-          end
-          pos = pos + size
-        end
-      end
-    end
-    if not m then log("warn", "missing cached model %s", path) end
-    A.meshes[path] = m
+-- the same picture as ImageData (to composite sprites from); not cached
+function A.data(path)
+  local bytes = read(path)
+  if not bytes then return nil end
+  local kind, w, h, start = bytes:match("^DDIMG(%d) (%d+) (%d+)\n()")
+  if not kind then return nil end
+  local raw = bytes:sub(start)
+  if kind == "2" then
+    local okD, out = pcall(love.data.decompress, "string", "lz4", raw)
+    if not okD then return nil end
+    raw = out
   end
-  return m or nil
+  local ok, data = pcall(love.image.newImageData, tonumber(w), tonumber(h), "rgba8", raw)
+  return ok and data or nil
 end
+
+function A.scaleOf(path) return A.scales[path] or 1 end
 
 function A.collision() return read("map/collision.bin") end
 
 -- drop loaded Images and Meshes (a session ends)
 function A.release()
   for _, im in pairs(A.images) do if im and im.release then im:release() end end
-  for _, m in pairs(A.meshes) do
-    if m then for _, p in ipairs(m) do if p.mesh.release then p.mesh:release() end end end
-  end
-  A.images, A.meshes = {}, {}
+  A.images = {}
 end
 
 return A
