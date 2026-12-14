@@ -27,8 +27,33 @@ return function(U,Maps,A,warp)
     end
     return migrate(bag,...)
   end
+  -- A save keeps what the game can't store itself (a mod's key item) in its
+  -- sidecar, and loading puts it back with Bag.add under the id it was saved
+  -- with.  Anything that names the old id means the Mining Tools.
+  local function newId(id)if id==T.OLD then return T.ID end return id end
+  local bagAdd,bagHas,bagGet,bagRemove=Bag.add,Bag.has,Bag.get,Bag.remove
+  function Bag.add(bag,id,qty,...)
+    if id==T.OLD or id==T.ID then
+      if bagHas(bag,T.ID,1) then return true end
+      return bagAdd(bag,T.ID,1,...)
+    end
+    return bagAdd(bag,id,qty,...)
+  end
+  function Bag.has(bag,id,...)return bagHas(bag,newId(id),...)end
+  function Bag.get(bag,id,...)return bagGet(bag,newId(id),...)end
+  function Bag.remove(bag,id,...)return bagRemove(bag,newId(id),...)end
+
+  -- on every new session: the SELECT shortcut moves to the new id, and a
+  -- save that bought the Mining Tools but no longer has them (the old id
+  -- was dropped by 0.4.1 on load, then saved that way) gets them back
   function T.migrateSession(session)
-    if type(session)=='table' and session.registeredItem==T.OLD then session.registeredItem=T.ID end
+    if type(session)~='table' then return end
+    if session.registeredItem==T.OLD then session.registeredItem=T.ID end
+    local meta=session.meta
+    if type(session.bag)=='table' and meta and meta.diamondDiggingPurchased
+      and not bagHas(session.bag,T.ID,1) then
+      pcall(bagAdd,session.bag,T.ID,1)
+    end
   end
   local Shop=require('src.ui.game3.shop_menu')
   local BagChrome=require('src.ui.game3.bag_chrome')
@@ -62,7 +87,7 @@ return function(U,Maps,A,warp)
   local Sections=require('src.import.gba.map_sections_extract')
   local info=Items.info
   Items.info=function(id)
-    if id==T.ID then return {id=T.ID,name=T.NAME,pocket='KEY_ITEMS',fieldUse='diamond_digging',price=500,
+    if id==T.ID then return {id=T.ID,name=T.NAME,pocket='KEY_ITEMS',fieldUse='mining_tools',price=500,
       description='A pick, a hammer and a\nlamp for the Underground.',importance=1,registrability=0,battleUsage=0}end
     return info(id)
   end
@@ -144,7 +169,7 @@ return function(U,Maps,A,warp)
       warp(U.MAP,x,y,state.facing or 'down')
     end,{left=20,top=6})
   end
-  -- used down here: the Explorer Kit
+  -- used down here: the Mining Tools
   T.kit=nil
   local use=ItemUse.useField
   ItemUse.useField=function(session,bag,id,...)
@@ -155,13 +180,13 @@ return function(U,Maps,A,warp)
     if underground(session) then
       if T.kit then
         if ItemUse.setUpOnFieldCallback(T.kit) then return true,'escape' end
-        T.kit();return true,'diamond_digging'
+        T.kit();return true,'mining_tools'
       end
-      return false,'none','Open the Explorer Kit from the START menu.'
+      return false,'none','Open the Mining Tools from the START menu.'
     end
     local cb=function()T.prompt(game)end
     if ItemUse.setUpOnFieldCallback(cb) then return true,'escape' end
-    cb();return true,'diamond_digging'
+    cb();return true,'mining_tools'
   end
   return T
 end

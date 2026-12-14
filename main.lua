@@ -198,11 +198,11 @@ mod.hooks:wrap('world.talk', function(next, game, eo)
   if person.kind == 'vendor' then UI.trader(person.vendor) else UI.cynthia() end
 end)
 
--- START: the Explorer Kit joins the game's own menu down here
+-- START: the Mining Tools joins the game's own menu down here
 mod.hooks:wrap('ui.start_menu.items', function(next, game, items)
   items = next(game, items)
   if ours() and type(items) == 'table' then
-    table.insert(items, 1, { label = 'EXPLORER KIT', onSelect = function()
+    table.insert(items, 1, { label = 'MINING TOOLS', onSelect = function()
       require('src.ui.game3.start_menu').close(true)
       UI.kit()
     end })

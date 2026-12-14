@@ -102,7 +102,7 @@ for _, version in ipairs({ "firered", "leafgreen" }) do
     Pipelines.applyOptions({})
     local found
     for _, e in ipairs(Pipelines.list()) do if e.def.label == "UNDERGROUND" then found = e end end
-    check(found ~= nil and found.def.gen3 == true and found.def.keepTilt == true, version .. ": pipeline registered")
+    check(found ~= nil and found.def.gen3 == true and found.def.keepTilt == true and found.def.actors == "mod", version .. ": pipeline registered")
     check(found and Pipelines.level(found.id) == 0, version .. ": pipeline off on the surface")
     res.release()
   end

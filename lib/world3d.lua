@@ -3,15 +3,25 @@
 -- A render pipeline (the engine's render_pipelines registry) that claims
 -- the field only on the Underground and the Secret Base.  The engine still
 -- runs the field: camera, zoom, movement and every character (the player,
--- follower Pokemon, traders, Cynthia, other mods' actors), which it draws
--- into its upright canvas; this pipeline draws Platinum's models under them
--- at full window resolution and composites the engine's layers on top.
+-- follower Pokemon, traders, Cynthia, other mods' actors).  This pipeline
+-- draws Platinum's models at full window resolution, then has the engine
+-- draw its characters into the same picture with the depth buffer on, so a
+-- wall in front of a character hides it.
 --
 -- Projection: the ground plane maps 1:1 onto the field's pixels, so the
 -- characters stand exactly on their cells at any zoom.  Height rises up the
 -- screen by HEIGHT (an oblique view), and the depth buffer sorts walls.
+--
+-- Depth of a character: the engine asks Tilt.groundPoint for each actor's
+-- foot just before it draws it.  The pipeline answers with the unchanged
+-- point and, in the same breath, sets a transform that gives every vertex
+-- the depth of a standing board at that foot, so the sprite is depth-tested
+-- against the walls (and writes none, the engine's own draw order sorts
+-- characters among themselves).  BIAS pulls a character towards the viewer,
+-- so a wall right beside it can't swallow the character standing in the
+-- open cell; only a wall clearly in front of it hides it.
 return function(U, A, mod)
-  local W3 = { HEIGHT = 0.7 }
+  local W3 = { HEIGHT = 0.5, BIAS = 6 }
   local g = love.graphics
   local Map = require('src.core.game3.map')
   local shader, canvas, depth
@@ -32,6 +42,23 @@ return function(U, A, mod)
       return result;
     }
   ]]
+
+  -- the matrix that gives a sprite drawn at flat field coordinates, with its
+  -- foot at local y `lf`, the depth of a board standing there.  LÖVE's 2D
+  -- projection maps z to clip depth as -z / 10, so z = 10 * depth term / range.
+  local function actorTransform(ctx, lf)
+    local sx, sy = ctx.width / ctx.vw, ctx.height / ctx.vh
+    local range = ctx.vh + 4096
+    local k = 0.9 / W3.HEIGHT
+    local a = -10 * k / range
+    local b = 10 * (lf + W3.BIAS + lf * k) / range
+    return love.math.newTransform():setMatrix('row',
+      sx, 0, 0, 0,
+      0, sy, 0, 0,
+      0, a, 0, b,
+      0, 0, 0, 1)
+  end
+  W3.actorTransform = actorTransform
 
   local function ours()
     return Map.current == U.MAP or Map.current == U.BASE
@@ -146,6 +173,53 @@ return function(U, A, mod)
     g.setColor(1, 1, 1, 1)
   end
 
+  -- The engine's actors, drawn by the field itself (actorsOnly) into our
+  -- canvas.  If anything in that fails, the frame goes on and the next
+  -- ones draw the characters flat, over the walls, as 0.4.1 did.
+  local depthActors = true
+  function W3.drawActors(ctx, w, h)
+    local okF, FieldView = pcall(require, 'src.core.game3.field_view')
+    local okT, Tilt = pcall(require, 'src.render.Tilt')
+    local okP, PaletteFX = pcall(require, 'src.render.PaletteFX')
+    if not (okF and okT and (ctx.game or ctx.drawActorsFn)) then return end
+    g.push('all')
+    g.setCanvas({ canvas, depthstencil = depth })
+    g.origin()
+    g.setShader()
+    g.setColor(1, 1, 1, 1)
+    g.setBlendMode('alpha')
+    g.setDepthMode('always', false)
+    local flat = love.math.newTransform():setMatrix('row',
+      w / ctx.vw, 0, 0, 0, 0, h / ctx.vh, 0, 0, 0, 0, 0, 9.9, 0, 0, 0, 1)
+    g.replaceTransform(flat)
+    local original = Tilt.groundPoint
+    if depthActors then
+      g.setDepthMode('less', false)
+      Tilt.groundPoint = function(fx, fy)
+        g.replaceTransform(actorTransform(ctx, fy))
+        return fx, fy, 1
+      end
+    else
+      g.replaceTransform(love.math.newTransform(0, 0, 0, w / ctx.vw, h / ctx.vh))
+    end
+    if okP and PaletteFX.setPass then PaletteFX.setPass(nil) end
+    local ok, err
+    if ctx.drawActorsFn then -- the render test stands in for the field
+      ok, err = pcall(ctx.drawActorsFn, Tilt.groundPoint)
+    else
+      ok, err = pcall(FieldView.draw, ctx.game, ctx.vw, ctx.vh, { actorsOnly = true, billboard = true })
+    end
+    Tilt.groundPoint = original
+    if okP and PaletteFX.setPass then PaletteFX.setPass('world') end
+    g.pop()
+    if not ok then
+      if depthActors then
+        depthActors = false
+        mod.log:warn('depth-sorted characters failed (%s); drawing them flat', tostring(err))
+      end
+    end
+  end
+
   -- the pipeline's drawWorld: our canvas for the frame, or nil
   function W3.drawWorld(ctx)
     if not W3.available() or not ctx.cam or not ctx.vw then return nil end
@@ -170,17 +244,9 @@ return function(U, A, mod)
     g.setDepthMode('always', false)
     g.setCanvas(canvas)
     if Map.current == U.MAP then drawMarks(ctx) end
-    -- the engine's characters, then its world-layer effects and wipes
-    local R = ctx.renderer
-    local sx, sy = w / ctx.vw, h / ctx.vh
-    local upright = R and R.uprightCanvas
-    if upright and ctx.actorMode ~= 'mod' then
-      local M = R.UPRIGHT_MARGIN or 0
-      g.setColor(1, 1, 1, 1)
-      g.setBlendMode('alpha', 'premultiplied')
-      g.draw(upright, -M * sx, -M * sy, 0, sx, sy)
-      g.setBlendMode('alpha')
-    end
+    -- the engine's characters, depth-tested against the walls
+    if ctx.actorMode == 'mod' then W3.drawActors(ctx, w, h) end
+    -- then its world-layer effects and wipes
     local world = ctx.worldCanvas
     if world then
       g.setBlendMode('alpha', 'premultiplied')
@@ -197,7 +263,7 @@ return function(U, A, mod)
   function W3.register()
     mod.content.render_pipelines:register(W3.ID, {
       label = 'UNDERGROUND', gen3 = true, keepTilt = true, defaultLevel = 0, priority = 50,
-      actors = 'engine',
+      actors = 'mod',
       available = W3.available,
       drawWorld = W3.drawWorld,
       invalidate = function()

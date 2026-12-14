@@ -11,7 +11,7 @@ the mining board and its buried treasure, the dig effects, the radar and
 Cynthia herself) is read from **your own Pokémon Platinum dump** the first
 time the mod starts. Nothing from the games ships with the mod.
 
-**Status: 0.4.1.** Needs gen1recomp 0.4.12 or newer. What's new is in
+**Status: 0.4.2.** Needs gen1recomp 0.4.12 or newer. What's new is in
 [CHANGELOG.md](CHANGELOG.md).
 
 ## Pairs best with Kanto Gear on a second screen
@@ -54,7 +54,7 @@ lit and collided with like any other NPC.
 ## Install
 
 1. In the game's launcher, use **Import mod .zip** (or drag
-   `diamond_digging-0.4.1.zip` onto the game window). Or unzip it into a
+   `diamond_digging-0.4.2.zip` onto the game window). Or unzip it into a
    `diamond_digging` folder inside the game's `mods` folder.
 2. The mod asks for **Pokemon Platinum (.nds)** in its imports. Pick your
    dump. The launcher copies it into the mod's own `baseroms/` folder.
@@ -78,7 +78,7 @@ mod first; the two can't run together.
 2. **Bag → Key Items → Mining Tools → Use**, then **Yes**. The game saves
    first; if saving fails you stay where you are. You arrive where you last
    stood in the Underground.
-3. **START → EXPLORER KIT → LEAVE** takes you back to the exact spot you
+3. **START → MINING TOOLS → LEAVE** takes you back to the exact spot you
    left from.
 
 Down there:
@@ -91,7 +91,7 @@ Down there:
   reaches the end the wall collapses. Anything already uncovered is yours.
   Move the cursor with the arrows and dig with A, or click or tap a cell.
   Switch tools with B or by tapping them. START asks whether to stop.
-- **Spheres**: bury one (Explorer Kit → SPHERES) and it grows a little every
+- **Spheres**: bury one (Mining Tools → SPHERES) and it grows a little every
   real day; same-colour spheres buried together combine. The pocket holds
   40; extra finds wait under STORED FINDS.
 - **Traders** (the Hikers): goods traders sell nine decorations a day and
@@ -101,11 +101,11 @@ Down there:
 - **Treasures** that exist in FireRed and LeafGreen (fossils, evolution
   stones, Star Piece, Heart Scale, Revives, Hard Stone) can be sent to your
   Bag. Sinnoh-only finds stay Underground to trade.
-- **Secret Base**: face a solid wall and use a Digger Drill (Explorer Kit →
+- **Secret Base**: face a solid wall and use a Digger Drill (Mining Tools →
   GOODS), then face the entrance and press A. Inside, DECORATE places goods
   (arrows move it, A places, B cancels) and PUT AWAY packs them; a base holds
   10, around its boulders. Walk out through the doorway at the bottom.
-- **Cynthia** is visiting in the third region (Explorer Kit → REGIONS). Talk
+- **Cynthia** is visiting in the third region (Mining Tools → REGIONS). Talk
   to her for a battle.
 
 ### Options
@@ -120,10 +120,11 @@ Down there:
 This recreates the Underground's play; it isn't the DS game's own code.
 
 - Single player only: no other players, flags or flag ranks.
-- The Underground's regions aren't joined, so the Explorer Kit has a region
+- The Underground's regions aren't joined, so the Mining Tools has a region
   picker.
 - The view is the game's own overhead camera, with Platinum's 3D models
-  standing up from the ground, rather than the DS camera.
+  standing up from the ground, rather than the DS camera. Characters are
+  flat sprites standing in that scene.
 - Music and sounds are FireRed's.
 - Trader prices, stock and sphere growth are this mod's own numbers.
 - The Cardboard Box is Platinum's 3D box (Diamond's was a flat picture).
@@ -154,7 +155,8 @@ In the game, the Underground (480x480 cells) and the Secret Base (32x32) are
 field maps whose collision comes from Platinum's. A render pipeline
 (`lib/world3d.lua`) claims the field on those two maps only. It draws the 3D
 tunnels at full window resolution, with the ground matched cell for cell to
-the field, and lays the engine's characters over them. It switches itself
+the field, and has the engine draw its characters into the same picture
+with the depth buffer on, so walls in front of a character hide it. It switches itself
 off on every other map, so Tilt and other display modes are untouched
 elsewhere.
 

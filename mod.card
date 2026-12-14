@@ -7,7 +7,7 @@ return {
   tags = { "underground", "mining", "secret-base", "sinnoh", "platinum", "gameplay" },
   differences = {
     added = {
-      "Mining Tools: a key item sold once at any PokeMart for 500; using them saves and takes you to the Underground, and START -> EXPLORER KIT -> LEAVE brings you back where you left",
+      "Mining Tools: a key item sold once at any PokeMart for 500; using them saves and takes you to the Underground, and START -> MINING TOOLS -> LEAVE brings you back where you left",
       "Kanto Gear on a second display: the mining board moves there and is played by touch",
       "mining: shining walls, a pick and a hammer, a wall that collapses, and Platinum's buried spheres, fossils, stones, shards and plates",
       "spheres: bury, combine and grow them by the real day; trade them with Hiker traders for goods, Digger Drills and fossils",
@@ -21,7 +21,7 @@ return {
     known = {
       "single player only: no flags, ranks or other players",
       "music and sounds are FireRed's",
-      "the Underground's regions are reached from a picker in the Explorer Kit",
+      "the Underground's regions are reached from a picker in the Mining Tools",
     },
   },
   credits = {

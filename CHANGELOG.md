@@ -3,6 +3,29 @@
 Format: [keep a changelog](https://keepachangelog.com/en/1.1.0/).
 Version headings match `manifest.json`'s `version`.
 
+## [0.4.2] - 2026-12-14
+
+### Fixed
+- **Characters are hidden by walls in front of them.** In 0.4.1 the player,
+  followers, traders and Cynthia were pasted over the tunnels, so they showed
+  through walls. The engine now draws its characters into the tunnel scene
+  with the depth buffer on, each with the depth of a board standing at its
+  feet, so a wall in front hides the part of a character it covers and a
+  character in the open cell beside a wall stays fully visible. This holds at
+  any zoom and for every actor the field draws, other mods' included. If that
+  drawing ever fails, the mod logs a warning and goes back to drawing
+  characters flat, as 0.4.1 did.
+
+### Changed
+- The key item is called **Mining Tools** everywhere: the Bag, the shop, the
+  START menu row, messages and docs (the menu row was "Explorer Kit"; its
+  field-use name is now `mining_tools`).
+- Saves that already bought the item: the old `DIAMOND_DIGGING` item is
+  recognised wherever a save puts it back (bag, sidecar, SELECT shortcut),
+  and a save that bought the Mining Tools but lost them is given them again.
+- The camera's lift is lower (0.5, was 0.7), so tall walls cover less of the
+  corridor in front of them.
+
 ## [0.4.1] - 2026-12-14
 
 Checked against gen1recomp v0.4.12 plus the two commits after it (f39b91e3).
@@ -18,7 +41,7 @@ Checked against gen1recomp v0.4.12 plus the two commits after it (f39b91e3).
   that is on only in the Underground and the Secret Base.
 - **The game's own text boxes and menus**: every message, question and list
   uses FireRed's message box, YES/NO window, scrolling list and font. The
-  Explorer Kit is a row of the START menu; SELECT runs the radar.
+  Mining Tools is a row of the START menu; SELECT runs the radar.
 - The key item is now **Mining Tools**, with the item id `MINING_TOOLS`
   (was `DIAMOND_DIGGING`). Saves from 0.4.0 and 0.3.x get the Mining Tools
   in place of the old item when they load, and a SELECT registration moves
