@@ -44,7 +44,7 @@ return function(mod, opts)
 
   -- Should the board go to the second display right now?
   function Gm.secondScreen(game)
-    if not Gm.present() or not opts.enabled() then return false end
+    if Gm.broken or not Gm.present() or not opts.enabled() then return false end
     if gearMode(game) ~= 'separate' then return false end
     local S = bridge()
     if not (S and S.available) then return false end
@@ -127,7 +127,7 @@ return function(mod, opts)
 
   -- Every frame: own the display while mining there or showing the radar,
   -- push a frame when something changed, and hand back taps.
-  function Gm.pump(game, mining)
+  local function pump(game, mining)
     local S = bridge()
     local now = love.timer.getTime()
     local wantMining = mining.active() and Gm.secondScreen(game)
@@ -165,6 +165,16 @@ return function(mod, opts)
         pushed, lastPush = true, now
       end
     end
+  end
+
+  -- A failure on the second display never takes the game down: it is logged,
+  -- the board comes back to the game screen, and the second display is left
+  -- alone until the game restarts.
+  function Gm.pump(game, mining)
+    local ok, err = pcall(pump, game, mining)
+    if ok then return end
+    Gm.broken, Gm.owning, Gm.page = true, false, nil
+    if mod.log then mod.log:warn('Kanto Gear screen stopped: %s', tostring(err)) end
   end
 
   return Gm

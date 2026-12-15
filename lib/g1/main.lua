@@ -116,11 +116,9 @@ return function(U, A, mod, need)
     if not ok then widgets.say('The way is blocked: ' .. tostring(err)) end
   end
 
-  -- what the Underground gives that this game has: these go to the Bag
-  local function transferable(key)
-    local def = Game.data.items[key]
-    return def ~= nil and not def.keyItem or key == 'HELIX_FOSSIL' or key == 'DOME_FOSSIL' or key == 'OLD_AMBER'
-  end
+  -- a find is in this game's Bag when the game has the item (Gen 1 has no
+  -- Heart Scale, say); a mod that adds items to the game makes more of them
+  U.itemExists = function(key) return Game.data.items[key] ~= nil end
 
   -- the rival in Cynthia's place: a name, and lines in the game's own voice
   local function rival()
@@ -171,8 +169,8 @@ return function(U, A, mod, need)
       G.placing()
     end,
     transfer = function(id)
-      local key = id:gsub('^MINING_TREASURE_', ''):gsub('^MINING_', '')
-      if not transferable(key) then
+      local key = U:bagId(id)
+      if not key then
         return false, ('There is no %s here. Keep it, or trade it Underground.'):format(UI.pretty(id))
       end
       if Bag.add(Game.save, key, 1, Game.data) then return true, 'It was sent to your Bag.' end
@@ -220,13 +218,20 @@ return function(U, A, mod, need)
   local MiningScreen = { isOpaque = true }
   MiningScreen.__index = MiningScreen
   function MiningScreen:update(dt)
-    Mining.update(dt or 1 / 60, Game.input)
+    local ok, err = pcall(Mining.update, dt or 1 / 60, Game.input)
+    if not ok then
+      mod.log:warn('mining stopped: %s', tostring(err))
+      Mining.abort()
+    end
     Gear.pump(Game, Mining)
+    -- the field shows through while the board is on Kanto Gear's other display
+    self.isOpaque = not Gear.owning
     if not Mining.active() then
       if Game.stack:top() == self then Game.stack:pop() end
     end
   end
   function MiningScreen:draw()
+    if Gear.owning then return end
     love.graphics.setColor(0, 0, 0, 1)
     love.graphics.rectangle('fill', 0, 0, 160, 144)
     love.graphics.setColor(1, 1, 1, 1)

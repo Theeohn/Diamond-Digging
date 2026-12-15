@@ -46,6 +46,11 @@ return function(U, A, opts)
     if opts.finished then opts.finished() end
   end
 
+  -- leave the board without a result (something went wrong): finds so far stay found
+  function Mi.abort()
+    if Mi.mine then finish() end
+  end
+
   local function endMessages()
     local m = Mi.mine
     Mi.ending = true

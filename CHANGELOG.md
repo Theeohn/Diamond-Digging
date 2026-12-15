@@ -3,6 +3,37 @@
 Format: [keep a changelog](https://keepachangelog.com/en/1.1.0/).
 Version headings match `manifest.json`'s `version`.
 
+## [0.6.1] - 2026-12-14
+
+### Fixed
+- **A dig could end with a find the game doesn't have.** The Skull Fossil (and
+  the other Sinnoh items) was dug up in Gen 1 and Gen 2 too; the Underground
+  now only buries items the played game has, and each find goes to the Bag
+  under the spelling that game uses (THUNDER STONE or THUNDERSTONE, NEVERMELTICE
+  or NEVER_MELT_ICE).
+- With Kanto Gear on a second display, the game screen showed black under the
+  text; it now shows the field, as the board is on the other screen.
+- A failure while the board is on Kanto Gear's display no longer stops the
+  game: it is logged, the board comes back to the game screen, and the second
+  display stays off until the game restarts. A failure in the board itself
+  leaves the dig and logs it.
+
+### Added
+- Richer digs: evolution stones turn up more (Water, Leaf and Moon Stones most
+  of all), plus Nuggets, Rare Candies, Pearls, healing herbs (Energy Root,
+  Heal Powder, Revival Herb) and held items that sit in rock (Magnet, Charcoal,
+  Mystic Water, Never-Melt Ice, Twisted Spoon, Black Glasses, Sharp Beak,
+  Poison Barb, Spell Tag), in whichever games have them. Their pictures are
+  built from the player's Platinum Bag icons, like the rest of the art.
+- WoobleDex (national_dex_gen3): when it is installed, Dusk, Dawn and Shiny
+  Stones, Iron Ball, Light Clay, the Icy, Heat, Damp and Smooth Rocks, Oval
+  Stone and the plates are dug up in the games it covers.
+
+### Known
+- WoobleDex adds no fossils, so the Skull and Armor Fossils still stay buried
+  until a mod gives the game those items. Detection of WoobleDex's items goes
+  by the game's item list; it was not run with WoobleDex installed.
+
 ## [0.6.0] - 2026-12-15
 
 Red, Blue, Yellow, Gold, Silver and Crystal join FireRed, LeafGreen, Ruby,

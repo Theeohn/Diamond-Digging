@@ -204,6 +204,34 @@ if run and run.ex and romThere then
     local okW = U:world(A)
     check(okW, "world from cache")
     check(#U.regions >= 3 and U.cynthia ~= nil and #U.vendors == 20, "regions, Cynthia and 20 traders")
+    -- finds: only what the played game has, under whichever spelling it uses
+    local D = H.need("data")
+    for _, o in ipairs(D.mining) do
+      if o.icon then eq(o.char, 1000 + o.icon, "icon find " .. o.item .. " keys its art") end
+    end
+    local function mines(have, count)
+      local seen = {}
+      U.itemExists = function(key) return have[key] == true end
+      U.s = { records = { excavations = 0 }, seed = 4711 }
+      for _ = 1, count do
+        local m = U:newMine()
+        for _, o in ipairs(m.objects) do seen[D.mining[o.id].item] = true end
+      end
+      return seen
+    end
+    local gen2 = mines({ THUNDERSTONE = true, NUGGET = true, RARE_CANDY = true }, 150)
+    check(not gen2.MINING_TREASURE_SKULL_FOSSIL and not gen2.MINING_TREASURE_HELIX_FOSSIL, "no fossils where the game has none")
+    check(gen2.MINING_TREASURE_THUNDERSTONE and gen2.MINING_TREASURE_NUGGET and gen2.MINING_TREASURE_RARE_CANDY, "the game's own items turn up")
+    check(not gen2.MINING_TREASURE_IRON_BALL and not gen2.MINING_TREASURE_HEART_SCALE, "items the game lacks stay buried")
+    eq(U:bagId("MINING_TREASURE_THUNDERSTONE"), "THUNDERSTONE", "id as the game spells it")
+    U.itemExists = function(key) return key == "THUNDER_STONE" or key == "NEVERMELTICE" end
+    eq(U:bagId("MINING_TREASURE_THUNDERSTONE"), "THUNDER_STONE", "other spelling of the same item")
+    eq(U:bagId("MINING_TREASURE_NEVER_MELT_ICE"), "NEVERMELTICE", "spelling without underscores")
+    check(U:bagId("MINING_TREASURE_SKULL_FOSSIL") == nil, "no Bag id for an item the game lacks")
+    local modded = mines({ IRON_BALL = true, LIGHT_CLAY = true, SKULL_FOSSIL = true }, 150)
+    check(modded.MINING_TREASURE_IRON_BALL and modded.MINING_TREASURE_LIGHT_CLAY and modded.MINING_TREASURE_SKULL_FOSSIL,
+      "items a mod adds to the game turn up")
+    U.itemExists, U.s = nil, nil
     -- Gen 1 and Gen 2: halls three cells across, padded to whole pieces
     local N = H.need("core").new({ id = "diamond_digging" }, H.need("data"))
     N.narrow = { pad = 32 }

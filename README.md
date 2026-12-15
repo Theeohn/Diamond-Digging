@@ -21,7 +21,7 @@ drawn from a ROM you did not import. Cynthia is Cynthia in every Gen 3 game;
 Red, Blue, Yellow, Gold, Silver and Crystal can't hold her Sinnoh team, so
 your rival is down there instead.
 
-**Status: 0.6.0.** Needs gen1recomp 0.4.12 or newer. Emerald is marked beta
+**Status: 0.6.1.** Needs gen1recomp 0.4.12 or newer. Emerald is marked beta
 by the engine itself. What's new is in [CHANGELOG.md](CHANGELOG.md).
 
 ## Pairs best with Kanto Gear on a second screen
@@ -65,7 +65,7 @@ lit and collided with like any other NPC.
 ## Install
 
 1. In the game's launcher, use **Import mod .zip** (or drag
-   `diamond_digging-0.6.0.zip` onto the game window). Or unzip it into a
+   `diamond_digging-0.6.1.zip` onto the game window). Or unzip it into a
    `diamond_digging` folder inside the game's `mods` folder.
 2. The mod asks for **Pokemon Platinum (.nds)** in its imports. Pick your
    dump. The launcher copies it into the mod's own `baseroms/` folder.
@@ -82,13 +82,13 @@ you import a different dump or install a new version.
 The launcher's **Check for updates** reads this repository's GitHub
 **Releases** (`github` in `manifest.json`), not its files or tags. For it to
 offer a new version, the repository needs a published (not draft) Release
-whose tag is the version (`0.6.0` or `v0.6.0`) with the mod's zip attached,
+whose tag is the version (`0.6.1` or `v0.6.1`) with the mod's zip attached,
 named `diamond_digging-<version>.zip` (the zip with `manifest.json` at its
 root, not the source zip and not GitHub's automatic "Source code" archive).
 The launcher takes the most recently *created* non-pre-release release as the
 newest, so publish releases in version order. It caches answers for six hours;
 Check for updates forces a fresh look. Your Platinum dump in `baseroms/` is
-kept through an update. The first start after 0.6.0 rebuilds the cache once
+kept through an update. The first start after 0.6.1 rebuilds the cache once
 (the decorations are drawn bigger). In the source repository, delete
 `lib/world3d.lua` if it is still there: 0.5.0 removed it.
 
@@ -127,9 +127,22 @@ Down there:
   Digger Drills for spheres, and buy goods back; fossil traders swap 25
   spheres for a Helix Fossil, Dome Fossil or Old Amber (through the game's
   own shop screen in Gen 3); treasure traders take your finds for spheres.
-- **Treasures** that exist in the game you play (fossils, evolution stones,
-  Revives, and in Gen 3 Star Piece, Heart Scale, Hard Stone) can be sent to
-  your Bag. The rest stay Underground to trade.
+- **Treasures** are limited to what the game you play has. Gen 1 digs up
+  fossils, its five evolution stones, Nuggets, Rare Candies, Revives and Max
+  Revives. Gen 2 adds the Sun Stone, Star Pieces, Pearls, healing herbs (Energy
+  Root, Heal Powder, Revival Herb) and held items (Everstone, Hard Stone,
+  Magnet, Charcoal, Mystic Water, Never-Melt Ice, Twisted Spoon, Black
+  Glasses, Sharp Beak, Poison Barb, Spell Tag). Gen 3 has the same, plus
+  its fossils, shards and Heart Scales. The Skull and Armor Fossils, plates,
+  Iron Ball and the other Sinnoh-only items are never dug up in a game
+  that has no such item. Finds go to your Bag one by one; the rest stay
+  Underground to trade.
+- **With WoobleDex** ([national_dex_gen3](https://github.com/poooooby/national_dex_gen3))
+  installed, the items it adds to the game join the dig: Dusk, Dawn and Shiny
+  Stones, plus Iron Ball, Light Clay, the
+  Icy, Heat, Damp and Smooth Rocks, Oval Stone and the 17 plates, in every game
+  it covers. The check is the game's own item list, so any mod that adds an item
+  by one of those names does the same.
 - **Secret Base**: face a solid wall and use a Digger Drill (Mining Tools →
   GOODS), then face the entrance and press A. Inside, DECORATE places goods
   (arrows move it, A places, B cancels) and PUT AWAY packs them; a base holds
@@ -200,6 +213,7 @@ opens the card's file table and the archives it needs:
 | `fielddata/mapmatrix/map_matrix.narc`, `land_data/land_data.narc` | the 15x15 Underground map's layout (collision) |
 | `fielddata/areadata/area_build_model/area_build.narc`, `build_model/build_model.narc` | each Secret Base good's model, flattened to a picture |
 | `data/ug_parts.narc`, `ug_fossil.narc`, `ug_anim.narc` | buried objects, the mining board, dig effects |
+| `itemtool/itemdata/item_icon.narc` | the Bag icons of finds the Underground never had (Nugget, Rare Candy, herbs, held items) |
 | `data/underg_radar.narc` | the radar backdrop |
 | `poketool/trgra/trfgra.narc`, `data/mmodel/mmodel.narc` | Cynthia's battle picture and overworld frames |
 

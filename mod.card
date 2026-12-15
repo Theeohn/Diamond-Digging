@@ -9,7 +9,7 @@ return {
     added = {
       "Mining Tools: a key item any PokeMart sells for 500 whenever your Bag doesn't hold them; using them saves and takes you to the Underground, and the kit's LEAVE (START -> MINING TOOLS, or START -> MINING in Gen 1 and 2) brings you back where you left",
       "Kanto Gear on a second display (every supported game): the mining board moves there and is played by touch",
-      "mining: shining walls, a pick and a hammer, a wall that collapses, and Platinum's buried spheres, fossils, stones, shards and plates",
+      "mining: shining walls, a pick and a hammer, a wall that collapses, and buried spheres, fossils, evolution stones, Nuggets, Rare Candies, herbs, held items and more: only what the game you play has (plus what WoobleDex adds)",
       "spheres: bury, combine and grow them by the real day; trade them with Hiker traders for goods, Digger Drills and fossils",
       "Secret Base: drill one, place up to 10 of the 138 goods around its boulders",
       "Cynthia, visiting in the third region, with her six-Pokemon team; in Gen 1 and Gen 2 your rival takes her place",

@@ -161,10 +161,11 @@ return function(U, A, mod, need)
     w:warpToMapId(id, lx, ly, facing or 'down')
   end
 
-  local function transferable(key)
+  -- a find is in the PACK when the game has the item; a mod that adds items
+  -- to the game makes more of them
+  U.itemExists = function(key)
     local g = game()
-    local def = g and g.data.items[key]
-    return def ~= nil and def.pocket ~= 'KEY_ITEM'
+    return g ~= nil and g.data.items[key] ~= nil
   end
 
   -- where the Mining Tools were used, checked against Gen 2's own maps
@@ -246,8 +247,8 @@ return function(U, A, mod, need)
       G.placing()
     end,
     transfer = function(id)
-      local key = id:gsub('^MINING_TREASURE_', ''):gsub('^MINING_', '')
-      if not transferable(key) then
+      local key = U:bagId(id)
+      if not key then
         return false, ('There is no %s here. Keep it, or trade it Underground.'):format(UI.pretty(id))
       end
       local g = game()
@@ -304,11 +305,18 @@ return function(U, A, mod, need)
   MiningScreen.__index = MiningScreen
   function MiningScreen:update(dt)
     local g = game()
-    Mining.update(dt or 1 / 60, g.input)
+    local ok, err = pcall(Mining.update, dt or 1 / 60, g.input)
+    if not ok then
+      mod.log:warn('mining stopped: %s', tostring(err))
+      Mining.abort()
+    end
     Gear.pump(g, Mining)
+    -- the field shows through while the board is on Kanto Gear's other display
+    self.isOpaque = not Gear.owning
     if not Mining.active() and g.stack:top() == self then g.stack:pop() end
   end
   function MiningScreen:draw()
+    if Gear.owning then return end
     love.graphics.setColor(0, 0, 0, 1)
     love.graphics.rectangle('fill', 0, 0, 160, 144)
     love.graphics.setColor(1, 1, 1, 1)

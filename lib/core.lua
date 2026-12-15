@@ -7,7 +7,7 @@ U.colors={'red','blue','green','prism','pale'}
 -- data: lib/data.lua.  The map itself (collision, regions, people) loads
 -- from the Platinum cache on first entry: U:world(assets).
 function U.new(mod,data)
-  local self={mod=mod,goods=data.goods,mining_objects=data.mining}
+  local self={mod=mod,goods=data.goods,mining_objects=data.mining,aliases=data.ALIASES}
   setmetatable(self,{__index=U})
   return self
 end
@@ -269,6 +269,28 @@ function U:pay(color,size)
   if not best then return false end
   table.remove(self.s.spheres,best);return true
 end
+-- The Bag id of a find in the game being played, or nil when that game has
+-- no such item (Gen 1 and 2 have no Skull Fossil, say).  A mod that adds the
+-- item to the game (WoobleDex's Iron Ball, plates and stones) makes it appear.
+-- `itemExists` is set by each game's main file; without one every id counts.
+function U:bagId(item)
+  local key=item:gsub('^MINING_TREASURE_',''):gsub('^MINING_','')
+  local exists=self.itemExists
+  if not exists then return key end
+  local tried={}
+  local function try(id)
+    if tried[id] then return nil end
+    tried[id]=true
+    local ok,found=pcall(exists,id)
+    if ok and found then return id end
+  end
+  local id=try(key) or try((key:gsub('_','')))
+  if id then return id end
+  for _,alias in ipairs(self.aliases and self.aliases[key] or {}) do
+    id=try(alias) or try((alias:gsub('_','')))
+    if id then return id end
+  end
+end
 function U:newMine()
   local m={layers={},objects={},occupied={},integrity=196,tool='pick',x=6,y=4,hits=0,found=0,complete=false}
   for i=1,130 do m.layers[i]=2 end
@@ -288,7 +310,7 @@ function U:newMine()
   local items,rocks={},{}
   for i,o in ipairs(self.mining_objects) do
     if o.item:find('ROCK_') then rocks[#rocks+1]=i
-    elseif not o.item:find('ARMOR_FOSSIL') and o.weight>0 then
+    elseif o.weight>0 and (not o.item:find('_TREASURE_') or self:bagId(o.item)) then
       for _=1,math.max(1,math.floor(o.weight)) do items[#items+1]=i end
     end
   end

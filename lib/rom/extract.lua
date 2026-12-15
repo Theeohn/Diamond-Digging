@@ -24,7 +24,7 @@ local Data = need("data")
 local Scale = need("rom/scale")
 local Raster = need("rom/raster")
 
-local Extract = { VERSION = "0.6.0-1" }
+local Extract = { VERSION = "0.6.1-1" }
 
 -- The archives used, with their SHA-1 in Pokemon Platinum (USA), which both
 -- revisions share (pret/pokeplatinum platinum.us/filesys.sha1).
@@ -39,6 +39,7 @@ Extract.FILES = {
   board    = { "/data/ug_fossil.narc", "b95f318662fd141a2c6eec4bd8b0599e5a6e098f" },
   anim     = { "/data/ug_anim.narc", "fb20bce19e6550b9cf45d94cd09c298779b912ab" },
   radar    = { "/data/underg_radar.narc" },
+  icons    = { "/itemtool/itemdata/item_icon.narc" },
   trainers = { "/poketool/trgra/trfgra.narc" },
   people   = { "/data/mmodel/mmodel.narc" },
 }
@@ -222,7 +223,16 @@ function Extract.run(ctx)
   for _, o in ipairs(Data.mining) do
     local key = o.char .. "_" .. o.palette
     if not drawn[key] then
-      local im = G.sheet(G.chars(parts.member(o.char)), G.palette(parts.member(o.palette)), o.width * 2, o.height * 2)
+      local im
+      if o.icon then
+        -- a Bag icon: its character member, then the next palette member
+        local icons = archive("icons")
+        local pal = o.icon + 1
+        while pal < icons.count and not pcall(G.palette, icons.member(pal)) do pal = pal + 1 end
+        im = G.sheet(G.chars(icons.member(o.icon)), G.palette(icons.member(pal)), o.width * 2, o.height * 2)
+      else
+        im = G.sheet(G.chars(parts.member(o.char)), G.palette(parts.member(o.palette)), o.width * 2, o.height * 2)
+      end
       art("mining/" .. key .. ".img", im.w, im.h, G.rgba(im))
       drawn[key] = true
     end

@@ -127,10 +127,13 @@ local function warp(map, x, y, facing)
   if not ok then require('src.ui.game3.message').show('The way is blocked: ' .. tostring(err)) end
 end
 
--- items that exist in FireRed and LeafGreen and can go to the real Bag
-local TRANSFER = { HELIX_FOSSIL = true, DOME_FOSSIL = true, OLD_AMBER = true, EVERSTONE = true, THUNDER_STONE = true,
-  FIRE_STONE = true, WATER_STONE = true, LEAF_STONE = true, MOON_STONE = true, SUN_STONE = true, STAR_PIECE = true,
-  HEART_SCALE = true, REVIVE = true, MAX_REVIVE = true, HARD_STONE = true }
+-- a find goes to the real Bag when the game has the item; a mod that adds
+-- items to the game (WoobleDex's stones, plates and held items) makes more
+local ItemsData = require('src.core.game3.items_data')
+U.itemExists = function(key)
+  local n = ItemsData.toNumericId(key)
+  return n ~= nil and n ~= 0
+end
 
 local placement, placementNote
 local UI, Mining, K, E
@@ -160,8 +163,8 @@ UI = need('ui')(U, {
     Marks.cursor = placement
   end,
   transfer = function(id)
-    local key = id:gsub('^MINING_TREASURE_', ''):gsub('^MINING_', '')
-    if not TRANSFER[key] then
+    local key = U:bagId(id)
+    if not key then
       return false, ('There is no %s here. Keep it, or trade it Underground.'):format(UI.pretty(id))
     end
     local game = gameNow()
@@ -369,4 +372,4 @@ mod.hooks:wrap('input.pointer', function(next, game, ev)
   return true
 end)
 
-mod.exports = { travel = Travel, assets = A, mining = Mining, ui = UI, gear = Gear }
+mod.exports = { travel = Travel, assets = A, mining = Mining, ui = UI, gear = Gear, underground = U }
