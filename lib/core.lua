@@ -20,6 +20,7 @@ function U:world(assets)
   end
   self.map=index.map
   self.collision=collision
+  if self.narrow then self:compact(self.narrow) end
   self.regions=self:regionsBuild()
   -- Region 3's own navigable center is Cynthia's Underground location.
   local region=self.regions[3] or self.regions[1]
@@ -28,9 +29,91 @@ function U:world(assets)
   self.vendors={}
   local places={goods={{72,104},{424,87},{200,185},{335,264},{175,279},{424,439},{87,456},{311,358}},fossils={{232,87},{328,151},{232,215},{232,298},{279,328},{279,456},{183,392},{279,245}},treasures={{40,471},{471,72},{471,471},{40,72}}}
   for _,kind in ipairs({'goods','fossils','treasures'}) do for _,p in ipairs(places[kind]) do
-    local x,y=self:nearest(p[1],p[2]);self.vendors[#self.vendors+1]={x=x,y=y,kind=kind}
+    local px,py=self:fromPlatinum(p[1],p[2])
+    local x,y=self:nearest(px,py);self.vendors[#self.vendors+1]={x=x,y=y,kind=kind}
   end end
   return true
+end
+-- Narrower halls (Gen 1 and Gen 2, whose people are a cell tall): nearly
+-- every hall in Platinum's layout is five cells across, on a regular grid.
+-- Two rows (or columns) through the middle of each one are taken out of the
+-- whole layout, so a hall becomes three cells across while the walls keep
+-- their thickness: the cave gets smaller, not its walls thicker.  `opts`:
+-- { hall = 5, drop = 2, pad = n } -- pad rounds the size up to a multiple
+-- of n with rock (Gen 2 cuts the Underground into n-cell pieces).
+function U:compact(opts)
+  opts=type(opts)=='table' and opts or {}
+  local HALL,DROP,PAD=opts.hall or 5,opts.drop or 2,opts.pad or 2
+  local w,h,col=self.map.width,self.map.height,self.collision
+  local byte=string.byte
+  local function open(x,y) return byte(col,y*w+x+1)==1 end
+  -- where the halls run across `lines` (rows when `vertical`)
+  local function drops(vertical)
+    local out,along,across={},vertical and w or h,vertical and h or w
+    for a=0,along-1 do
+      local start
+      for b=0,across do
+        local v=b<across and (vertical and open(a,b) or open(b,a))
+        if v and not start then start=b end
+        if not v and start then
+          if b-start==HALL then
+            local first=start+math.floor((HALL-DROP)/2)
+            for i=0,DROP-1 do out[first+i]=true end
+          end
+          start=nil
+        end
+      end
+    end
+    return out
+  end
+  local dropRow,dropCol=drops(true),drops(false)
+  -- old -> new, and new -> old (for Platinum's radar picture)
+  local function axis(n,drop,pad)
+    local to,from,k={},{},0
+    for i=0,n-1 do
+      if drop[i] then to[i]=math.max(0,k-1) else to[i]=k;from[k]=i;k=k+1 end
+    end
+    local size=math.ceil(k/pad)*pad
+    for i=k,size-1 do from[i]=n-1 end
+    return to,from,k,size
+  end
+  local toX,fromX,keptW,nw=axis(w,dropCol,PAD)
+  local toY,fromY,keptH,nh=axis(h,dropRow,PAD)
+  local rows={}
+  local rock=string.rep('\0',nw)
+  for y=0,nh-1 do
+    if y<keptH then
+      local cells={}
+      for x=0,nw-1 do
+        cells[x+1]=x<keptW and string.char(byte(col,fromY[y]*w+fromX[x]+1)) or '\0'
+      end
+      rows[#rows+1]=table.concat(cells)
+    else
+      rows[#rows+1]=rock
+    end
+  end
+  self.platinum={width=w,height=h,toX=toX,toY=toY,fromX=fromX,fromY=fromY}
+  local map={}
+  for k,v in pairs(self.map) do map[k]=v end
+  map.width,map.height=nw,nh
+  self.map=map
+  self.collision=table.concat(rows)
+end
+-- a cell of Platinum's layout -> this layout's, and back (the radar's picture)
+function U:fromPlatinum(x,y)
+  local p=self.platinum
+  if not p then return x,y end
+  return p.toX[math.max(0,math.min(p.width-1,x))],p.toY[math.max(0,math.min(p.height-1,y))]
+end
+function U:toPlatinum(x,y)
+  local p=self.platinum
+  if not p then return x,y end
+  return p.fromX[x] or x,p.fromY[y] or y
+end
+function U:platinumSize()
+  local p=self.platinum
+  if p then return p.width,p.height end
+  return self.map.width,self.map.height
 end
 function U:key(x,y) return x..','..y end
 function U:returnLocation(game)

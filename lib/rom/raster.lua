@@ -15,14 +15,17 @@ local TILT_Y, TILT_Z = 0.82, 0.57
 
 -- model.parts[i].verts is 9 floats a vertex (x y z u v r g b a), three a
 -- triangle.  textures(part) -> { w, h, rgba } or nil.
--- tile: model units in one map tile.  Returns w, h, rgba, and the footprint
--- offsets, or nil if the model has no triangles.
+-- tile: model units in one map tile.  o.fit: the footprint's width in
+-- tiles; a model narrower than that is drawn bigger (at most o.grow times)
+-- so it fills its footprint, as the eye expects of a decoration on a grid,
+-- rather than keeping the DS's small size for a doll or a cushion.
+-- Returns w, h, rgba, and the footprint offsets, or nil if the model has
+-- no triangles.
 function R.icon(model, textures, o)
   o = o or {}
   local tile = o.tile or 16
   local px = o.px or 16 -- pixels a tile becomes
   local ss = o.supersample or 2
-  local scale = px / tile * ss
   -- the bounds of the model in the picture
   local x0, x1, y0, y1 = math.huge, -math.huge, math.huge, -math.huge
   local z0, z1 = math.huge, -math.huge
@@ -36,6 +39,13 @@ function R.icon(model, textures, o)
     end
   end
   if x0 == math.huge then return nil end
+  local grow = 1
+  if o.fit then
+    local wide = (x1 - x0) / tile
+    local want = o.fit * (o.fill or 0.875)
+    if wide > 0 and wide < want then grow = min(o.grow or 2, want / wide) end
+  end
+  local scale = px / tile * ss * grow
   local W, H = max(1, ceil((x1 - x0) * scale)), max(1, ceil((y1 - y0) * scale))
   local color, depth = {}, {}
   for i = 1, W * H do depth[i] = -math.huge end
@@ -113,7 +123,7 @@ function R.icon(model, textures, o)
       end
     end
   end
-  return w, h, table.concat(out), { x0 = x0, x1 = x1, z0 = z0, z1 = z1, width = (x1 - x0) / tile }
+  return w, h, table.concat(out), { x0 = x0, x1 = x1, z0 = z0, z1 = z1, width = (x1 - x0) / tile, grow = grow }
 end
 
 return R

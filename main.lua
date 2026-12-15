@@ -1,4 +1,5 @@
--- Diamond Digging: the Sinnoh Underground in FireRed and LeafGreen, for the
+-- Diamond Digging: the Sinnoh Underground in Red, Blue, Yellow, Gold,
+-- Silver, Crystal, FireRed, LeafGreen, Ruby, Sapphire and Emerald, for the
 -- Gen1Recomp Deluxe project.
 --
 -- Buy Mining Tools once at a PokeMart, use them from the Bag, and the game
@@ -9,8 +10,10 @@
 --
 -- The Underground is a real map of the game's field: the engine walks the
 -- player, follower Pokemon and every other character, zooms the view and
--- runs its text boxes and menus; this mod draws Platinum's 3D tunnels under
--- them and adds the Underground's rules.
+-- runs its text boxes and menus; this mod lays Platinum's tunnels out in
+-- the played game's own cave tiles and adds the Underground's rules.
+-- This file wires Gen 3; Red, Blue and Yellow are wired in lib/g1/main.lua,
+-- Gold, Silver and Crystal in lib/g2/main.lua.
 --
 -- Layout:
 --   lib/data.lua         goods, buried objects and their numbers (no art)
@@ -27,6 +30,8 @@
 --   lib/travel.lua       the Mining Tools key item and PokeMart stock
 --   lib/fossil_shop.lua  fossil trades through the game's shop screen
 --   lib/cynthia.lua      Cynthia's battle
+--   lib/g1/              Red, Blue and Yellow: their caves, field objects and wiring
+--   lib/g2/              Gold, Silver and Crystal's wiring (with lib/g1's cave and objects)
 local mod = ...
 
 -- ------- modules: mod:read + load (a mod folder is not on package.path)
@@ -45,6 +50,22 @@ end
 
 local A = need("assets")
 local U = need("core").new(mod, need("data"))
+A.check()
+
+-- Red, Blue and Yellow have a field of their own kind
+do
+  local okV, GameVersion = pcall(require, 'src.core.GameVersion')
+  local version = okV and GameVersion.get and GameVersion.get()
+  if version and GameVersion.generation(version) == 1 then
+    need("g1/main")(U, A, mod, need)
+    return
+  end
+  if version and GameVersion.generation(version) == 2 then
+    need("g2/main")(U, A, mod, need)
+    return
+  end
+end
+
 -- The Underground's maps wear the played game's own map-id prefix, which the
 -- engine needs to treat them as maps of that game (FR_, EM_, ...).
 do
@@ -83,8 +104,6 @@ SaveData.buildMeta = function(mods, previous, started)
   end
   return meta
 end
-
-A.check()
 
 local Maps = need('maps')(U, A, mod)
 local Marks = need('marks')(U, A, mod)
@@ -350,4 +369,4 @@ mod.hooks:wrap('input.pointer', function(next, game, ev)
   return true
 end)
 
-mod.exports = { travel = Travel, assets = A, mining = Mining, ui = UI }
+mod.exports = { travel = Travel, assets = A, mining = Mining, ui = UI, gear = Gear }

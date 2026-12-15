@@ -1,25 +1,28 @@
 # Diamond Digging
 
-The Sinnoh Underground in **FireRed**, **LeafGreen**, **Ruby**, **Sapphire**
+The Sinnoh Underground in **Red**, **Blue**, **Yellow**, **Gold**,
+**Silver**, **Crystal**, **FireRed**, **LeafGreen**, **Ruby**, **Sapphire**
 and **Emerald**, for the
 [Gen1Recomp Deluxe project](https://github.com/bryanthaboi/gen1recomp). Buy
 the Mining Tools at a PokéMart, use them from the Bag, and dig shining walls
 for spheres, fossils and stones, trade with the Hikers down there, decorate
-a Secret Base, and take on Cynthia.
+a Secret Base, and take on Cynthia (or, in Gen 1 and Gen 2, your rival).
 
 The Underground is a real cave of the game you are playing: the mod reads
 the Underground's *layout* from **your own Pokémon Platinum dump** and builds
-it from that game's own cave art (Mt. Moon's in FireRed and LeafGreen,
-Granite Cave's in Hoenn), so walls, depth, zoom, Free Roam and followers
-behave as in any vanilla cave. The 138 Secret Base goods (flattened to
+it from that game's own cave art (the CAVERN tiles of Mt. Moon and Rock
+Tunnel in Red, Blue and Yellow, Union Cave's in Gold, Silver and Crystal,
+Mt. Moon's in FireRed and LeafGreen, Granite Cave's in Hoenn), so walls, depth, zoom, Free Roam and followers behave as in
+any vanilla cave. The 138 Secret Base goods (flattened to
 pictures), the mining board and its buried treasure, the dig effects, the
 radar and Cynthia herself also come from your Platinum dump the first time
 the mod starts. Nothing from the games ships with the mod, and nothing is
-drawn from a ROM you did not import. Cynthia is Cynthia in every game.
+drawn from a ROM you did not import. Cynthia is Cynthia in every Gen 3 game;
+Red, Blue, Yellow, Gold, Silver and Crystal can't hold her Sinnoh team, so
+your rival is down there instead.
 
-**Status: 0.5.0.** Needs gen1recomp 0.4.12 or newer. Emerald is marked beta
-by the engine itself; Kanto Gear (below) is FireRed and LeafGreen only. What's new is in
-[CHANGELOG.md](CHANGELOG.md).
+**Status: 0.6.0.** Needs gen1recomp 0.4.12 or newer. Emerald is marked beta
+by the engine itself. What's new is in [CHANGELOG.md](CHANGELOG.md).
 
 ## Pairs best with Kanto Gear on a second screen
 
@@ -54,15 +57,15 @@ lit and collided with like any other NPC.
 
 ## What you need
 
-- gen1recomp 0.4.12 or newer, with FireRed, LeafGreen, Ruby, Sapphire or
-  Emerald imported.
+- gen1recomp 0.4.12 or newer, with Red, Blue, Yellow, Gold, Silver, Crystal,
+  FireRed, LeafGreen, Ruby, Sapphire or Emerald imported.
 - A Pokémon Platinum `.nds` dump. US Platinum (either revision) is checked
   file by file against the known dump; other regions are used as they are.
 
 ## Install
 
 1. In the game's launcher, use **Import mod .zip** (or drag
-   `diamond_digging-0.5.0.zip` onto the game window). Or unzip it into a
+   `diamond_digging-0.6.0.zip` onto the game window). Or unzip it into a
    `diamond_digging` folder inside the game's `mods` folder.
 2. The mod asks for **Pokemon Platinum (.nds)** in its imports. Pick your
    dump. The launcher copies it into the mod's own `baseroms/` folder.
@@ -79,15 +82,15 @@ you import a different dump or install a new version.
 The launcher's **Check for updates** reads this repository's GitHub
 **Releases** (`github` in `manifest.json`), not its files or tags. For it to
 offer a new version, the repository needs a published (not draft) Release
-whose tag is the version (`0.5.0` or `v0.5.0`) with the mod's zip attached,
+whose tag is the version (`0.6.0` or `v0.6.0`) with the mod's zip attached,
 named `diamond_digging-<version>.zip` (the zip with `manifest.json` at its
 root, not the source zip and not GitHub's automatic "Source code" archive).
 The launcher takes the most recently *created* non-pre-release release as the
 newest, so publish releases in version order. It caches answers for six hours;
 Check for updates forces a fresh look. Your Platinum dump in `baseroms/` is
-kept through an update. The first start after 0.5.0 rebuilds the cache once
-(its contents changed). In the source repository, delete `lib/world3d.lua`:
-0.5.0 no longer has it.
+kept through an update. The first start after 0.6.0 rebuilds the cache once
+(the decorations are drawn bigger). In the source repository, delete
+`lib/world3d.lua` if it is still there: 0.5.0 removed it.
 
 Coming from 0.4.0 or from Diamond Underground - FireRed (0.3.x): your
 Underground progress and the key item carry over (the old key item becomes
@@ -96,13 +99,16 @@ mod first; the two can't run together.
 
 ## Playing
 
-1. Buy the **Mining Tools** at any PokéMart for **500**. There's only one
-   set; it leaves the shop once bought.
-2. **Bag → Key Items → Mining Tools → Use**, then **Yes**. The game saves
-   first; if saving fails you stay where you are. You arrive where you last
-   stood in the Underground.
-3. **START → MINING TOOLS → LEAVE** takes you back to the exact spot you
-   left from.
+1. Buy the **Mining Tools** at any PokéMart for **500**. A Mart offers them
+   whenever your Bag doesn't hold them, whatever the reason, one at a time;
+   while you have them they aren't on the shelf.
+2. **Bag → Key Items → Mining Tools → Use** (Red, Blue and Yellow: **ITEM →
+   MINING TOOLS → USE**; Gold, Silver and Crystal: **PACK → KEY ITEMS →
+   MINING TOOLS → USE**), then **Yes**. The game saves first; if saving fails
+   you stay where you are. You arrive where you last stood in the
+   Underground.
+3. **START → MINING TOOLS → LEAVE** (Gen 1 and Gen 2: **START → MINING →
+   LEAVE**) takes you back to the exact spot you left from.
 
 Down there:
 
@@ -119,17 +125,47 @@ Down there:
   40; extra finds wait under STORED FINDS.
 - **Traders** (the Hikers): goods traders sell nine decorations a day and
   Digger Drills for spheres, and buy goods back; fossil traders swap 25
-  spheres for a Helix Fossil, Dome Fossil or Old Amber through the game's
-  own shop screen; treasure traders take your finds for spheres.
-- **Treasures** that exist in FireRed and LeafGreen (fossils, evolution
-  stones, Star Piece, Heart Scale, Revives, Hard Stone) can be sent to your
-  Bag. Sinnoh-only finds stay Underground to trade.
+  spheres for a Helix Fossil, Dome Fossil or Old Amber (through the game's
+  own shop screen in Gen 3); treasure traders take your finds for spheres.
+- **Treasures** that exist in the game you play (fossils, evolution stones,
+  Revives, and in Gen 3 Star Piece, Heart Scale, Hard Stone) can be sent to
+  your Bag. The rest stay Underground to trade.
 - **Secret Base**: face a solid wall and use a Digger Drill (Mining Tools →
   GOODS), then face the entrance and press A. Inside, DECORATE places goods
   (arrows move it, A places, B cancels) and PUT AWAY packs them; a base holds
   10, around its boulders. Walk out through the doorway at the bottom.
 - **Cynthia** is visiting in the third region (Mining Tools → REGIONS). Talk
-  to her for a battle.
+  to her for a battle. In Red, Blue and Yellow it's your **rival**, with his
+  Champion picture and music and a team he dug up (Aerodactyl, Omastar,
+  Kabutops, Golem, Rhydon, Dragonite). Losing to either heals your team
+  instead of blacking you out. In Gold, Silver and Crystal it's your rival
+  (Silver) with Aerodactyl, Kabutops, Omastar, Steelix, Donphan and
+  Tyranitar; Gen 2 has no fossils to give, so the fossil Hikers trade stones
+  and rocks there instead.
+
+### Red, Blue and Yellow
+
+The same Underground, in Gen 1's own field: the game's text box, YES/NO and
+item-list box, and its CAVERN tiles with the raised clifftops for the deep
+rock. The halls are three cells across (Platinum's are five: two rows go
+from the middle of every hall, so the cave is smaller and its walls keep
+their thickness), to suit a trainer one cell tall. Decorations, the PC,
+boulders and Spheres keep their own pictures and colours in every palette
+mode, sized against the Game Boy trainer as they stand against FireRed's.
+Your base's door is the cave mouth the game draws on its own Route 4, put
+into the wall in the cave's own colours. SELECT runs the radar, and the
+mining board is drawn at the window's full resolution.
+
+### Gold, Silver and Crystal
+
+The game's own Union Cave tiles and collision, its text box, YES/NO and
+PACK, the same three-cell halls, decorations in their own colours and size
+as in Red, and Union Cave's own way out (an opening in the rock) as your
+base's door. Gen 2 draws each map as one picture, so the Underground is cut
+into 32x32-cell pieces,
+joined by the game's own map connections: walking from one piece into the
+next is a seamless crossing, as from a route into a town, and the sign reads
+UNDERGROUND. SELECT runs the radar.
 
 ### Options
 
@@ -147,7 +183,9 @@ This recreates the Underground's play; it isn't the DS game's own code.
   picker.
 - The Underground is drawn as a cave of the game you play, not as Platinum's
   3D tunnels: the layout is Platinum's, the walls and floors are the game's.
-- Secret Base goods are flat pictures made from Platinum's models; tall ones block only their footprint and you walk behind them.
+- Secret Base goods are flat pictures made from Platinum's models; tall ones
+  block only their footprint and you walk behind them. Small ones (dolls,
+  cushions, tools) are drawn up to twice the DS size so they fill their cell.
 - Music and sounds are the played game's.
 - Trader prices, stock and sphere growth are this mod's own numbers.
 
@@ -174,13 +212,28 @@ inside your saves), compressed with LZ4.
 
 In the game, the Underground (480x480 cells) and the Secret Base (32x32) are
 cave maps of the played game, named with that game's map-id prefix (`FR_`,
-`RU_`, `SA_`, `EM_`). `lib/cave.lua` learns, from the game's own caves, which
+`RU_`, `SA_`, `EM_`; no prefix in Red, Blue and Yellow; in Gold, Silver and
+Crystal the Underground is `DIAMOND_UNDERGROUND_<x>_<y>` pieces). `lib/cave.lua` learns, from the game's own caves, which
 metatile it puts where (for each cell: which of its neighbours are open), and
 dresses Platinum's layout the same way, copying the game's real collision and
 elevation. Shining walls, buried Spheres, your base's door (the game's own overworld cave mouth), its PC, boulders
 and decorations are the field's own objects (`lib/marks.lua`), drawn and
 sorted by the engine like any NPC. Their small pictures are drawn in code or
 come from the flattened goods.
+
+Red, Blue and Yellow (`lib/g1/`) build their maps from 4x4-tile blocks.
+`lib/g1/cave.lua` learns from the game's CAVERN maps which 8x8 tile each
+quarter of a wall cell takes, given its three outward neighbours (open or
+rock), and builds a tileset of its own from the game's cave image with just
+the blocks the layout needs (a few dozen) and only the floor walkable.
+`lib/g1/field.lua` hands the pictures to the engine as full-colour sprites
+(and, in the colour modes that tint the whole map, gives their painted
+pixels back untinted). `U:compact()` in `lib/core.lua` takes two rows out of
+every five-cell hall for these games, and maps cells back to Platinum's for
+the radar. Gold, Silver and Crystal (`lib/g2/main.lua`) use the same learner
+on TILESET_CAVE, giving each new block its four collision bytes; the base's
+door is a block of the cave's own exit tiles (Gen 2) or of the overworld
+cave mouth's tiles added to the tileset picture (Gen 1).
 
 ## Testing
 
@@ -190,8 +243,10 @@ From a gen1recomp checkout, with the mod at `mods/diamond_digging`:
 luajit mods/diamond_digging/tests/run.lua
 ```
 
-It checks the readers, then boots the mod on FireRed and LeafGreen through
-the engine's own mod loader and sandbox (key item). With a
+It checks the readers, then boots the mod on all eleven games through the
+engine's own mod loader and sandbox (key item, maps). With `DD_GEN1_DATA` set
+to a Red import's `data/generated` folder it also learns and dresses the
+Gen 1 cave. With a
 dump at `mods/diamond_digging/baseroms/platinum.nds`, it also runs the full
 build through `mod.imports` and `mod.cache` and loads the world it made.
 `PLATINUM_ROM=<dump> luajit tests/extract_rom.lua` runs the build on its own,

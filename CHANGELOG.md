@@ -3,6 +3,90 @@
 Format: [keep a changelog](https://keepachangelog.com/en/1.1.0/).
 Version headings match `manifest.json`'s `version`.
 
+## [0.6.0] - 2026-12-15
+
+Red, Blue, Yellow, Gold, Silver and Crystal join FireRed, LeafGreen, Ruby,
+Sapphire and Emerald.
+
+### Fixed (tile audit)
+- **Every tile touches only tiles it touches in the game's own caves.** All
+  neighbouring tile pairs in the Underground and the Secret Base were checked
+  against the pairs that occur in the game's cave maps: Red, Blue and Yellow
+  (1,436,512 pairs) and Gold, Silver and Crystal (1,587,456 pairs, piece seams
+  included) have none the game never draws.
+- Room corners in Gen 1 and Gen 2 are picked by which tile the game puts
+  beside and above its neighbours, so top corners wear the game's own cap
+  pieces and block corners its own corner pieces, not a plain-rock notch.
+- The Secret Base's PC cells are floor you cannot walk on (blocked by
+  collision) instead of a rock stub the game's caves never draw.
+- Gen 3: no stray second wall column two cells from the wall face, which the
+  tileset draws as a map-border piece.
+- Kanto Gear is checked in all 11 games: the store entry registers, the board
+  goes to the second display in Separate mode and a touch digs.
+  Known remainder: in Gen 3 about 1.5% of neighbouring tile pairs join a fill
+  variant to a wall-edge piece in a way the game's caves do not; they look
+  alike on screen.
+
+### Added
+- **Gold, Silver and Crystal.** The Underground is dressed in the game's own
+  TILESET_CAVE (learned from Union Cave, Mt. Moon, Victory Road, Silver Cave
+  and the rest), with each cell's own collision. Gen 2 draws a whole map as
+  one picture, so the Underground is cut into 32x32-cell pieces and joined by the game's own map connections:
+  walking from one piece to the next is a seamless crossing, like a route
+  into a town, and the map name sign reads UNDERGROUND. The Mining Tools are
+  in the KEY ITEMS pocket, SELECT runs the radar, START → MINING opens the
+  kit, and your base's door is Union Cave's own way out. Your rival (Silver) is down there with a team he dug up
+  (Aerodactyl, Kabutops, Omastar, Steelix, Donphan, Tyranitar); Gen 2 has no
+  fossils to give, so the fossil Hiker trades stones and rocks instead.
+- **Red, Blue and Yellow.** The Underground and the Secret Base are maps of
+  Gen 1's own field, laid out from Platinum and dressed in the game's own
+  CAVERN tiles (`lib/g1/cave.lua`). As in Gen 3, which tile goes where is
+  learned from the game's own caves (Mt. Moon, Rock Tunnel, Victory Road,
+  Cerulean Cave): the floor people stand on, the raised clifftops for the
+  deep rock, and the rims around them, quarter by quarter so a wall one cell
+  thick still gets a rim on every side and every corner closes.
+- The **MINING TOOLS** key item in Gen 1: every Poké Mart sells it (one, ¥500),
+  it is used from ITEM, and START → MINING opens the kit down there.
+- Gen 1's own windows: the text box, YES/NO and the item-list box carry the
+  kit, the traders and the mining board's words; the board itself is drawn at
+  the window's resolution, by keys, mouse or touch.
+- **Halls three cells across** in Red, Blue, Yellow, Gold, Silver and
+  Crystal, where a trainer is one cell tall: two rows are taken from the
+  middle of each of Platinum's five-cell halls, so the cave itself is
+  smaller and its walls keep their thickness. The radar still shows
+  Platinum's picture, with you in the right place on it.
+- **Decorations keep their own pictures and colours** in the Game Boy games,
+  in every palette mode: only their size changes, so they stand against the
+  Game Boy trainer as they do against FireRed's. Shining walls, Spheres, the
+  PC and boulders are the same pictures as in Gen 3.
+- **Your base's door is a real cave entrance**, drawn into the wall with the
+  game's own tiles: the cave mouth on Route 4 in Red, Blue and Yellow, Union
+  Cave's way out in Gold, Silver and Crystal.
+- **Your rival** takes Cynthia's place in Red, Blue and Yellow: he is down
+  there digging, with his Champion picture, the final battle's music, and a
+  team he dug up (Aerodactyl, Omastar, Kabutops, Golem, Rhydon, Dragonite,
+  levels 70-75). Losing to him heals your team instead of blacking out.
+- **Kanto Gear** works in every supported game (Gen 1, 2 and 3): its Diamond
+  Digging app and the second-screen mining board are no longer FireRed and
+  LeafGreen only.
+
+### Changed
+- **The shop rule, in every game:** a Poké Mart sells the Mining Tools
+  whenever your Bag doesn't hold them, for any reason (tossed, lost, a save
+  edited, an older version's trouble), one at a time, and never a second
+  copy. Having bought them before no longer hides them from the shelf.
+- Decorations are drawn to fill their footprint: a doll, a cushion or a
+  small tool is drawn up to twice the DS size so it stands as big on its cell
+  as a chair does. The cache rebuilds once for this.
+- The Mining Tools' Bag icon is the size of the game's own item icons
+  (24x24) instead of a large picture scaled down by each screen, so it no
+  longer shows huge in WoobOS. Ruby, Sapphire and Emerald now show it in the
+  Bag and shops instead of the Return arrow, and its description fits their
+  narrower box.
+- `lib/ui.lua`, `lib/mining.lua` and `lib/marks.lua` take the game's own
+  windows and field objects from the caller, so Gen 1 and Gen 3 share the
+  Underground's rules, menus, mining board and placement.
+
 ## [0.5.0] - 2026-12-14
 
 - Walls: rockfaces are whole, with every corner present. Rubble tiles are no longer used as corners (FireRed/LeafGreen), and water or ledge tiles are no longer learned as cave rock (Ruby/Sapphire/Emerald).

@@ -95,7 +95,7 @@ return function(mod, opts)
       description = { 'THE SINNOH UNDERGROUND.', 'MINE ON THIS SCREEN AND', 'SEE THE UNDERGROUND RADAR.' },
       icon = ICON,
       accent = 'amber',
-      available = function(ctx) return ctx.edition == 'firered' or ctx.edition == 'leafgreen' end,
+      available = function(ctx) return ctx.generation == 1 or ctx.generation == 2 or ctx.generation == 3 end,
       shown = function() return Gm.owning end,
       open = function()
         if not opts.underground() then return false end

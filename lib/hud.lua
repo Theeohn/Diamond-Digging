@@ -4,7 +4,7 @@
 return function(U, A)
   local H = {}
   local g = love.graphics
-  local Window = require('src.ui.game3.window')
+  local Window -- FireRed's window art, for the Gen 3 help line
 
   -- The Underground radar into x, y, w, h: Platinum's radar backdrop, the
   -- explorer, and (while `radar` > 0, or on `full`) the shining walls.
@@ -18,7 +18,12 @@ return function(U, A)
     local ox, oy = x + (w - 144 * k) / 2, y + (h - 140 * k) / 2
     g.setColor(1, 1, 1, full and 1 or 0.55)
     g.draw(im, H.quad, ox, oy, 0, k, k)
-    local function at(px, py) return ox + (2 + px / U.map.width * 140) * k, oy + (6 + py / U.map.height * 130) * k end
+    -- the picture is Platinum's layout: a cell goes back to its place there
+    local pw, ph = U:platinumSize()
+    local function at(px, py)
+      px, py = U:toPlatinum(px, py)
+      return ox + (2 + px / pw * 140) * k, oy + (6 + py / ph * 130) * k
+    end
     local dot = math.max(1, k)
     if radar and radar > 0 or full then
       g.setColor(1, 0.9, 0.2, 0.95)
@@ -55,6 +60,7 @@ return function(U, A)
 
   -- a line of help in the game's own small window at the top
   function H.help(vp, text)
+    Window = Window or require('src.ui.game3.window')
     local s, ox, oy = gba(vp)
     g.push('all')
     g.translate(ox, oy)

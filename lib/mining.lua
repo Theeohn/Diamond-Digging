@@ -11,9 +11,10 @@
 return function(U, A, opts)
   local Mi = {}
   local g = love.graphics
-  local Window = require('src.ui.game3.window')
-  local FrlgFont = require('src.ui.game3.frlg_font')
-  local Chrome = require('src.ui.game3.chrome')
+  -- opts.skin draws the words in another game's own window and font:
+  -- { box(text), yesNo(cursor), yesNoRect = { x, y, w, h } } in its screen
+  -- space.  Without one, FireRed's dialogue window and font are used.
+  local skin = opts.skin
   local BW, BH = 256, 192
   local COLS, ROWS = 13, 10
   local TOOL_X = 208
@@ -248,17 +249,27 @@ return function(U, A, opts)
   end
 
   -- one page in the field's own dialogue window, where Message prints it
-  local function boxText(text)
-    Window.dialogueFrame()
-    local L, T, W = Chrome.dialogueWindow()
-    FrlgFont.draw(text, L * 8, T * 8 + 1, { maxWidth = W * 8 })
+  if not skin then
+    local Window = require('src.ui.game3.window')
+    local FrlgFont = require('src.ui.game3.frlg_font')
+    local Chrome = require('src.ui.game3.chrome')
+    skin = {
+      box = function(text)
+        Window.dialogueFrame()
+        local L, T, W = Chrome.dialogueWindow()
+        FrlgFont.draw(text, L * 8, T * 8 + 1, { maxWidth = W * 8 })
+      end,
+      yesNo = function(cursor)
+        Window.stdFrame(Window.template(21, 8, 6, 4))
+        Window.printPx('YES', 21 * 8 + 8, 8 * 8 + 1)
+        Window.printPx('NO', 21 * 8 + 8, 8 * 8 + 17)
+        Window.cursorPx(21 * 8, 8 * 8 + 1 + (cursor - 1) * 16)
+      end,
+      yesNoRect = { x = 21 * 8, y = 8 * 8, w = 48, h = 32 },
+    }
   end
-  local function yesNo(cursor)
-    Window.stdFrame(Window.template(21, 8, 6, 4))
-    Window.printPx('YES', 21 * 8 + 8, 8 * 8 + 1)
-    Window.printPx('NO', 21 * 8 + 8, 8 * 8 + 17)
-    Window.cursorPx(21 * 8, 8 * 8 + 1 + (cursor - 1) * 16)
-  end
+  local function boxText(text) skin.box(text) end
+  local function yesNo(cursor) skin.yesNo(cursor) end
 
   -- The text box, the stop question and the finds count, in GBA space
   -- (240x160) with the game's own window art and font.
@@ -301,7 +312,8 @@ return function(U, A, opts)
       g.pop()
     end
     -- board rect of the YES/NO box, for taps
-    Mi.confirmRect = Mi.confirm and Mi.toBoardRect(21 * 8, 8 * 8, 48, 32, gbaScale, gbaX, gbaY) or nil
+    local r = skin.yesNoRect
+    Mi.confirmRect = Mi.confirm and Mi.toBoardRect(r.x, r.y, r.w, r.h, gbaScale, gbaX, gbaY) or nil
     Mi.dirty = false
   end
 
@@ -342,7 +354,8 @@ return function(U, A, opts)
       boxText('Stop digging?')
       yesNo(Mi.confirm.cursor)
       g.pop()
-      Mi.confirmRect = { x = 8 + 21 * 8, y = 16 + 8 * 8, w = 48, h = 32 }
+      local r = skin.yesNoRect
+      Mi.confirmRect = { x = 8 + r.x, y = 16 + r.y, w = r.w, h = r.h }
     end
     g.setCanvas()
     g.pop()

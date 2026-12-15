@@ -205,7 +205,11 @@ return function()
         for x = 0, w - 1 do
           local cell = cells[y * gr.L.width + x + 1]
           local o = open[y * w + x + 1]
-          if cell and ((o and cell.coll == floorColl and cell.elev == floorElev)
+          -- cells at the map's edge are drawn knowing the map ends there (a
+          -- column of the wall's far side, beside the black beyond), which
+          -- is not how rock looks in the middle of a map: they are left out
+          local edge = x < 2 or y < 2 or x >= w - 2 or y >= h - 2
+          if cell and not edge and ((o and cell.coll == floorColl and cell.elev == floorElev)
               or (not o and cell.coll == wallColl and not (sawVoid and isVoid(cell.mid)) and not (sawVoid and (cell.mid == 0x282 or cell.mid == 0x283)))) then
             local m8 = 0
             for i, d in ipairs(NEAR) do if isOpen(x + d[1], y + d[2]) then m8 = m8 + 2 ^ (i - 1) end end

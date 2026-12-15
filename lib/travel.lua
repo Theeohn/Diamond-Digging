@@ -56,25 +56,87 @@ return function(U,Maps,A,warp)
     end
   end
   local Shop=require('src.ui.game3.shop_menu')
-  local BagChrome=require('src.ui.game3.bag_chrome')
-  local iconImage=BagChrome.iconImage
-  local kitIcon
-  BagChrome.iconImage=function(id)
-    if id~=T.ID then return iconImage(id)end
+  -- The Bag's picture of the Mining Tools, at the game's own item-icon size
+  -- (24x24): every screen that shows an item icon (the Bag, the shops, and
+  -- other mods' screens such as WoobOS's) sizes it as one of the game's own.
+  local kitIcon,kitData
+  local function iconData()
+    if kitData==nil then
+      kitData=false
+      local bytes=U.mod.read and U.mod:read('assets/miner_kit.png')
+      local ok,src=pcall(function()return love.image.newImageData(love.filesystem.newFileData(bytes,'miner_kit.png'))end)
+      if ok and src then
+        local sw,sh=src:getDimensions()
+        local out=love.image.newImageData(24,24)
+        -- each icon pixel is the average of the picture's pixels under it
+        local kx,ky=sw/24,sh/24
+        for y=0,23 do for x=0,23 do
+          local r,g,b,a,n=0,0,0,0,0
+          for yy=math.floor(y*ky),math.max(math.floor(y*ky),math.ceil((y+1)*ky)-1)do
+            for xx=math.floor(x*kx),math.max(math.floor(x*kx),math.ceil((x+1)*kx)-1)do
+              local pr,pg,pb,pa=src:getPixel(xx,yy)
+              r,g,b,a,n=r+pr*pa,g+pg*pa,b+pb*pa,a+pa,n+1
+            end
+          end
+          if a>0 then out:setPixel(x,y,r/a,g/a,b/a,a/n) else out:setPixel(x,y,0,0,0,0) end
+        end end
+        kitData=out
+      end
+    end
+    return kitData or nil
+  end
+  local function kitImage()
     if not kitIcon then
-      kitIcon=assert(U.mod.assets:image('assets/miner_kit.png'))
-      kitIcon:setFilter('linear','linear')
+      local d=iconData()
+      if not d then return nil end
+      kitIcon=love.graphics.newImage(d)
+      kitIcon:setFilter('nearest','nearest')
     end
     return kitIcon
+  end
+  local BagChrome=require('src.ui.game3.bag_chrome')
+  local iconImage=BagChrome.iconImage
+  BagChrome.iconImage=function(id)
+    if id~=T.ID then return iconImage(id)end
+    return kitImage()
   end
   local drawItemIcon=BagChrome.drawItemIcon
   BagChrome.drawItemIcon=function(id,x,y,scale)
     if id~=T.ID then return drawItemIcon(id,x,y,scale)end
-    local im=BagChrome.iconImage(id);local w,h=im:getDimensions()
-    local size=24*(scale or 1);local fit=size/math.max(w,h)
+    local im=kitImage()
+    if not im then return false end
     love.graphics.setColor(1,1,1,1)
-    love.graphics.draw(im,(x or 0)+(size-w*fit)/2,(y or 0)+(size-h*fit)/2,0,fit,fit)
+    love.graphics.draw(im,x or 0,y or 0,0,scale or 1,scale or 1)
     return true
+  end
+  -- Ruby, Sapphire and Emerald draw a Bag icon by the item's number, and the
+  -- Mining Tools have none: the screens ask for the number just before they
+  -- draw, so the last item asked about says whose icon this is.
+  do
+    local okR,RseChrome=pcall(require,'src.ui.game3.rse.bag_chrome')
+    if okR and RseChrome and RseChrome.drawItemIcon then
+      local lastAsked
+      local toNumeric=Items.toNumericId
+      Items.toNumericId=function(id,...)
+        lastAsked=id
+        return toNumeric(id,...)
+      end
+      local rseDraw=RseChrome.drawItemIcon
+      RseChrome.drawItemIcon=function(index,x,y,rotation,ox,oy,...)
+        local ours=index==T.ID or (lastAsked==T.ID and RseChrome.returnIconIndex
+          and index==RseChrome.returnIconIndex())
+        lastAsked=nil
+        if ours then
+          local im=kitImage()
+          if im then
+            love.graphics.setColor(1,1,1,1)
+            love.graphics.draw(im,x or 0,y or 0,rotation or 0,1,1,ox or 0,oy or 0)
+            return true
+          end
+        end
+        return rseDraw(index,x,y,rotation,ox,oy,...)
+      end
+    end
   end
   local Runtime=require('src.core.game3.runtime')
   local ItemUse=require('src.core.game3.item_use')
@@ -88,7 +150,7 @@ return function(U,Maps,A,warp)
   local info=Items.info
   Items.info=function(id)
     if id==T.ID then return {id=T.ID,name=T.NAME,pocket='KEY_ITEMS',fieldUse='mining_tools',price=500,
-      description='A pick, a hammer and a\nlamp for the Underground.',importance=1,registrability=0,battleUsage=0}end
+      description='Tools for digging\nthe Underground.',importance=1,registrability=0,battleUsage=0}end
     return info(id)
   end
   local sectionInfo=Sections.getInfo
@@ -97,7 +159,8 @@ return function(U,Maps,A,warp)
     if id==U.BASE then return {id='MAPSEC_DIAMOND_UNDERGROUND',name='Secret Base',rawName='Secret Base',floorNum=0,resolved=true}end
     return sectionInfo(sec,id,floor)
   end
-  local function owned(s)return s and ((s.meta and s.meta.diamondDiggingPurchased) or (s.bag and Bag.has(s.bag,T.ID,1)))end
+  -- the shelf offers them whenever the Bag doesn't hold them, whatever happened before
+  local function owned(s)return s and s.bag and Bag.has(s.bag,T.ID,1)end
   local canAdd=Bag.canAdd
   Bag.canAdd=function(bag,id,n)
     if id==T.ID and ((tonumber(n) or 1)~=1 or Bag.has(bag,id,1)) then return false end

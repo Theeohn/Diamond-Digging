@@ -6,8 +6,10 @@
 --
 -- 1. The DS readers against data built in (no ROM): bit fields, a NARC, the
 --    4x4-compressed texture decoder.
--- 2. The mod booted on FireRed and LeafGreen through the engine's own modkit
---    loader and sandbox, checking every engine seam it patches.
+-- 2. The mod booted on Red, Blue, Yellow, FireRed, LeafGreen, Ruby, Sapphire
+--    and Emerald through the engine's own modkit loader and sandbox,
+--    checking every engine seam it patches.  With $DD_GEN1_DATA (a Red
+--    import's data/generated folder) the Gen 1 cave is learned and dressed.
 -- 3. With a Platinum dump at mods/diamond_digging/baseroms/platinum.nds (the
 --    launcher puts it there), the full build through mod.imports and
 --    mod.cache, the way the game runs it, and the world it loads.
@@ -107,7 +109,70 @@ for _, version in ipairs({ "firered", "leafgreen", "ruby", "sapphire", "emerald"
   end
 end
 
+-- Red, Blue and Yellow: the key item, the two maps and their scripts
+for _, version in ipairs({ "red", "blue", "yellow" }) do
+  local GameVersion = require("src.core.GameVersion")
+  if GameVersion.set then pcall(GameVersion.set, version) end
+  local ok, res = pcall(Sdk.loadMod, MOD, { generation = 1 })
+  check(ok, version .. ": loader ran (" .. tostring(not ok and res or "") .. ")")
+  if ok then
+    for _, e in ipairs(res.errors or {}) do print("LOAD ERROR", version, e) end
+    eq(#(res.errors or {}), 0, version .. ": no load errors")
+    local ex = res.loader.exports.diamond_digging
+    check(type(ex) == "table" and type(ex.g1) == "table", version .. ": Gen 1 exports")
+    local item = res.data.items and res.data.items.MINING_TOOLS
+    check(item and item.name == "MINING TOOLS" and item.keyItem == true, version .. ": key item")
+    check(res.data.maps.DIAMOND_UNDERGROUND and res.data.maps.DIAMOND_SECRET_BASE, version .. ": the two maps")
+    res.release()
+  end
+end
+
+-- Gold, Silver and Crystal: the key item in the KEY_ITEM pocket
+for _, version in ipairs({ "gold", "silver", "crystal" }) do
+  local GameVersion = require("src.core.GameVersion")
+  if GameVersion.set then pcall(GameVersion.set, version) end
+  local ok, res = pcall(Sdk.loadMod, MOD, { generation = 2 })
+  check(ok, version .. ": loader ran (" .. tostring(not ok and res or "") .. ")")
+  if ok then
+    for _, e in ipairs(res.errors or {}) do print("LOAD ERROR", version, e) end
+    eq(#(res.errors or {}), 0, version .. ": no load errors")
+    local ex = res.loader.exports.diamond_digging
+    check(type(ex) == "table" and type(ex.g2) == "table", version .. ": Gen 2 exports")
+    local item = res.data.items and res.data.items.MINING_TOOLS
+    check(item and item.pocket == "KEY_ITEM" and item.name == "MINING TOOLS", version .. ": key item")
+    res.release()
+  end
+end
+
+-- the Gen 1 cave from a real import's maps, when one is named
+do
+  local dir = os.getenv("DD_GEN1_DATA")
+  local f = dir and io.open(dir .. "/tilesets.lua", "rb")
+  if f then
+    f:close()
+    local data = { tilesets = dofile(dir .. "/tilesets.lua"), maps = dofile(dir .. "/maps.lua") }
+    local C = H.need("g1/cave")()
+    check(C.learn(data), "gen1 cave learned")
+    eq(C.floor, 32, "gen1 floor is the cave floor")
+    eq(C.cliff, 5, "gen1 deep rock is the clifftop")
+    -- a one-cell wall between two corridors has a rim on both faces
+    local rows = { "....", "####", "....", "...." }
+    local grid = C.dress(4, 4, function(x, y) return rows[y + 1]:sub(x + 1, x + 1) == "." end)
+    local block = C.tileset().blocks[grid[1] + 1]
+    check(block[9] ~= block[13] and block[9] ~= 32 and block[13] ~= 32, "thin wall: top and bottom rims")
+    for _, t in ipairs(C.tileset().walkable) do eq(t, C.floor, "only the floor is walkable") end
+    -- a room's outer corner wears a cap piece the game's own caves use, not a plain-rock notch
+    local room = C.dress(8, 8, function(x, y) return x >= 2 and x < 6 and y >= 2 and y < 6 end)
+    local corner = C.tileset().blocks[room[1] + 1]
+    check(corner[16] ~= C.cliff and corner[16] ~= C.floor, "room corner wears a cap piece")
+  else
+    print("gen1 cave: skipped (set DD_GEN1_DATA to a Red import's data/generated)")
+  end
+end
+
 -- ------------------------------------------------------------------ 3
+local GameVersionReset = require("src.core.GameVersion")
+if GameVersionReset.set then pcall(GameVersionReset.set, "firered") end
 local run = runs.firered
 local romThere = io.open(MOD .. "/baseroms/platinum.nds", "rb")
 if romThere then romThere:close() end
@@ -139,6 +204,24 @@ if run and run.ex and romThere then
     local okW = U:world(A)
     check(okW, "world from cache")
     check(#U.regions >= 3 and U.cynthia ~= nil and #U.vendors == 20, "regions, Cynthia and 20 traders")
+    -- Gen 1 and Gen 2: halls three cells across, padded to whole pieces
+    local N = H.need("core").new({ id = "diamond_digging" }, H.need("data"))
+    N.narrow = { pad = 32 }
+    check(N:world(A), "narrow world from cache")
+    eq(N.map.width % 32, 0, "narrow width whole pieces")
+    eq(N.map.height % 32, 0, "narrow height whole pieces")
+    check(N.map.width < 480 and N.map.height < 480, "narrow layout is smaller")
+    local halls = {}
+    for y = 0, N.map.height - 1 do
+      local len = 0
+      for x = 0, N.map.width do
+        if x < N.map.width and N:open(x, y) then len = len + 1 elseif len > 0 then halls[len] = (halls[len] or 0) + 1 len = 0 end
+      end
+    end
+    check((halls[3] or 0) > 1000 and (halls[5] or 0) < (halls[3] or 0) / 20, "halls three cells across")
+    local px, py = N:toPlatinum(N:fromPlatinum(200, 300))
+    check(math.abs(px - 200) <= 2 and math.abs(py - 300) <= 2, "Platinum cells map back")
+    check(#N.regions >= 3 and N.cynthia ~= nil and #N.vendors == 20, "narrow regions, rival and traders")
     local ex = run.ex
     check(type(ex.ui) == "table" and type(ex.ui.kit) == "function", "explorer kit exported")
     check(type(ex.mining) == "table" and type(ex.mining.tap) == "function", "mining exported")

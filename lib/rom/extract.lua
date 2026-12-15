@@ -24,7 +24,7 @@ local Data = need("data")
 local Scale = need("rom/scale")
 local Raster = need("rom/raster")
 
-local Extract = { VERSION = "0.5.0-1" }
+local Extract = { VERSION = "0.6.0-1" }
 
 -- The archives used, with their SHA-1 in Pokemon Platinum (USA), which both
 -- revisions share (pret/pokeplatinum platinum.us/filesys.sha1).
@@ -199,7 +199,9 @@ function Extract.run(ctx)
       end
       return cached[key]
     end
-    local w, h, rgba, box = Raster.icon(model, goodTexture, { px = 16, supersample = 2 })
+    -- drawn to fill its footprint (Raster.icon's `fit`): a doll or a
+    -- cushion stands as big on its cell as a chair does
+    local w, h, rgba, box = Raster.icon(model, goodTexture, { px = 16, supersample = 2, fit = good.width, grow = 2 })
     if w then
       ctx.image(("goods/icon_%d.img"):format(good.id), w, h, rgba)
       index.goods[good.id] = { id = id, w = w, h = h, tiles = box.width }

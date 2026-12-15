@@ -1,12 +1,18 @@
 {
   "id": "diamond_digging",
   "name": "Diamond Digging",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "api": 2,
   "entry": "main.lua",
   "profile": "content",
   "category": "GAMEPLAY",
   "games": [
+    "red",
+    "blue",
+    "yellow",
+    "gold",
+    "silver",
+    "crystal",
     "firered",
     "leafgreen",
     "ruby",
@@ -29,7 +35,7 @@
         ".nds"
       ],
       "max_size": 268435456,
-      "description": "Your own Pokemon Platinum dump. Only the Underground's layout, the Secret Base decorations (flattened to pictures), the mining art and Cynthia are read from it, the first time the mod starts. The caves themselves are drawn with your own Pokemon game's cave art. US (either revision) is checked file by file; other regions are used as they are."
+      "description": "Your own Pokemon Platinum dump. Only the Underground's layout, the Secret Base decorations (flattened to pictures), the mining art and Cynthia are read from it, the first time the mod starts. The caves themselves are drawn with your own Pokemon game's cave tiles. US (either revision) is checked file by file; other regions are used as they are."
     }
   ],
   "conflicts": [
@@ -43,7 +49,7 @@
     "engine_internals"
   ],
   "affects_link": false,
-  "description": "The Sinnoh Underground in FireRed, LeafGreen, Ruby, Sapphire and Emerald: buy Mining Tools once at a PokeMart, use them to save and go down, and dig shining walls, grow and trade spheres, decorate a Secret Base and take on Cynthia. The Underground is a real cave map of the game's own overworld, drawn with that game's own cave art, so zoom, Free Roam, follower Pokemon and sprite mods work there. Everything it draws comes from your own ROMs; nothing from the games ships with it. Pairs best with Kanto Gear on a second screen (FireRed and LeafGreen).",
+  "description": "The Sinnoh Underground in Red, Blue, Yellow, Gold, Silver, Crystal, FireRed, LeafGreen, Ruby, Sapphire and Emerald: buy Mining Tools once at a Poke Mart, use them to save and go down, and dig shining walls, grow and trade spheres, decorate a Secret Base and take on Cynthia (your rival in Gen 1 and Gen 2). The Underground is a real cave map of the game's own field, drawn with that game's own cave tiles, so zoom, Free Roam, followers and sprite mods work there. Everything it draws comes from your own ROMs; nothing from the games ships with it. Pairs best with Kanto Gear on a second screen.",
   "github": "Theeohn/Diamond-Digging",
   "options_schema": "options.lua"
 }

@@ -1,17 +1,30 @@
 -- Everything the explorer reads and chooses, in the game's own windows:
--- the message box (Message), the YES/NO box (Choice) and FireRed's
--- scrolling list (the field's ListMenu), so the Underground's text looks,
--- prints and pages like the rest of the game.
+-- the message box, the YES/NO box and the scrolling list, so the
+-- Underground's text looks, prints and pages like the rest of the game.
 --
 -- callbacks: sound(kind), leave(), fossilShop(), cynthiaBattle(),
 --   transfer(itemId) -> ok, message, mine(), place(goodId), warp(map, x, y, facing)
+-- cb.widgets (optional): { say(text, done), ask(text, onYes, onNo),
+--   list(prompt, rows, back) } for a game whose windows are not Gen 3's;
+--   without it FireRed's own Message, Choice and ListMenu are used.
+-- cb.champion (optional): the visitor's name and lines; Cynthia by default.
 return function(U, cb)
   local UI = { radar = 0 }
-  local Message = require('src.ui.game3.message')
-  local Choice = require('src.ui.game3.choice')
-  local ListMenu = require('src.core.game3.scripting.natives_listmenu')
   local CANCEL = 0x7F
   local MAX_ROWS = 6
+  local W = cb.widgets
+  local Message, Choice, ListMenu
+  if not W then
+    Message = require('src.ui.game3.message')
+    Choice = require('src.ui.game3.choice')
+    ListMenu = require('src.core.game3.scripting.natives_listmenu')
+  end
+  local champion = cb.champion or {
+    defeated = 'Cynthia: Our battle was wonderful. Keep discovering the strength of your Pokémon!',
+    challenge = 'Cynthia: I am visiting from Sinnoh, and I have brought some Pokémon you may not know.'
+      .. '\\pWould you like to take on my challenge?',
+    later = 'Cynthia: Come back whenever you are ready.',
+  }
 
   local function pretty(s)
     return (s:gsub('MINING_TREASURE_', ''):gsub('MINING_', ''):gsub('_', ' '):lower()
@@ -23,11 +36,13 @@ return function(U, cb)
   -- ---------------------------------------------------------- widgets
   -- a message in the game's box; `done` after the last page is read
   function UI.say(text, done)
+    if W then return W.say(text, done) end
     Message.show(text, { done = done })
   end
 
   -- a question with the game's YES/NO window
   function UI.ask(text, onYes, onNo)
+    if W then return W.ask(text, onYes, onNo) end
     Message.showStay(text)
     Choice.yesNo(function(yes)
       Message.close()
@@ -43,6 +58,7 @@ return function(U, cb)
       UI.say('There is nothing here yet.', back)
       return
     end
+    if W then return W.list(prompt, rows, back) end
     local labels = {}
     for i, r in ipairs(rows) do labels[i] = r.label end
     local shown = math.min(#rows, MAX_ROWS)
@@ -281,12 +297,10 @@ return function(U, cb)
   -- ---------------------------------------------------------- the world
   function UI.cynthia()
     if U.s.cynthiaDefeated then
-      UI.say('Cynthia: Our battle was wonderful. Keep discovering the strength of your Pokémon!')
+      UI.say(champion.defeated)
       return
     end
-    UI.ask('Cynthia: I am visiting from Sinnoh, and I have brought some Pokémon you may not know.'
-      .. '\\pWould you like to take on my challenge?', cb.cynthiaBattle,
-      function() UI.say('Cynthia: Come back whenever you are ready.') end)
+    UI.ask(champion.challenge, cb.cynthiaBattle, function() UI.say(champion.later) end)
   end
 
   -- The A button facing a tile of ours.  True when it was ours.
