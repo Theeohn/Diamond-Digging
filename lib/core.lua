@@ -208,7 +208,7 @@ function U:blocked(x,y)
   local s=self.s
   if s.inBase then
     if x<10 or x>21 or y<10 or y>21 then return true end
-    if (x==15 or x==16) and y==12 then return true end
+    if (x==15 or x==16) and y==(self.pcY or 12) then return true end
     for _,p in ipairs(s.base.boulders or {})do if x>=p.x and x<p.x+2 and y>=p.y and y<p.y+2 then return true end end
     for _,p in ipairs(s.base.decorations) do local g=self.goods[p.id]
       if x>=p.x and y>=p.y and x<p.x+g.width and y<p.y+g.depth then return true end
@@ -380,7 +380,7 @@ function U:makeBase()
   s.drills=s.drills-1
   s.base={x=x,y=y,entranceX=s.x,entranceY=s.y,decorations={},boulders={},created=os.time()}
   local slots={}
-  for _,bx in ipairs({10,12,16,18,20})do for by=10,20,2 do if not (bx==16 and by==12) then slots[#slots+1]={x=bx,y=by}end end end
+  for _,bx in ipairs({10,12,16,18,20})do for by=10,20,2 do if not (bx==16 and by==(self.pcY or 12)) then slots[#slots+1]={x=bx,y=by}end end end
   for i=1,16 do s.base.boulders[i]=table.remove(slots,self:random(#slots))end
   return true,'Your Secret Base is ready! Face its entrance and press A.'
 end

@@ -8,6 +8,10 @@
 -- Board space is the DS bottom screen, 256x192: the crack meter across the
 -- top 32 rows, the 13x10 wall of 16-pixel cells from (0, 32), the hammer and
 -- pick buttons in the 48-pixel column on the right.
+--
+-- opts.native (HeartGold and SoulSilver) draws the crack, the buttons and the
+-- strikes with Platinum's own pictures and animations; opts.px then gives the
+-- size of a screen pixel.
 return function(U, A, opts)
   local Mi = {}
   local g = love.graphics
@@ -68,7 +72,9 @@ return function(U, A, opts)
     if not m or m.complete or Mi.pages or Mi.confirm then return end
     m.x, m.y = x, y
     local found, rock = U:hit(m, x, y)
-    Mi.swing = { x = x, y = y, start = Mi.time, tool = m.tool, rock = rock }
+    local under = m.occupied[tostring(y * COLS + x + 1)]
+    Mi.swing = { x = x, y = y, start = Mi.time, tool = m.tool, rock = rock,
+      hit = under and not m.objects[under].rock and m.layers[y * COLS + x + 1] == 0 }
     sound(rock and 'rock' or m.tool)
     if found and #found > 0 then
       sound('found')
@@ -185,7 +191,12 @@ return function(U, A, opts)
     art('mining/board.img', 0, 0)
     for _, o in ipairs(m.objects) do
       local d = U.mining_objects[o.id]
-      art(('mining/%d_%d.img'):format(d.char, d.palette), o.x * 16, 32 + o.y * 16, o.recovered and 0.6 or 1)
+      if d.picture then -- (a fossil that Platinum does not know)
+        g.setColor(1, 1, 1, o.recovered and 0.6 or 1)
+        g.draw(d.picture, o.x * 16, 32 + o.y * 16)
+      else
+        art(('mining/%d_%d.img'):format(d.char, d.palette), o.x * 16, 32 + o.y * 16, o.recovered and 0.6 or 1)
+      end
     end
     local dirt = A.image('mining/dirt.img', true)
     if dirt then
@@ -205,6 +216,7 @@ return function(U, A, opts)
         end
       end
     end
+    if opts.native then return Mi.drawNative(px) end
     -- the selected tool: a frame round its button
     local ty = m.tool == 'hammer' and 36 or TOOL_SPLIT + 4
     local t = math.max(px * 2, 1)
@@ -213,24 +225,7 @@ return function(U, A, opts)
     g.rectangle('fill', TOOL_X + 4, ty + 72 - t, 40, t)
     g.rectangle('fill', TOOL_X + 4, ty, t, 72)
     g.rectangle('fill', TOOL_X + 44 - t, ty, t, 72)
-    -- the cursor: four solid sides, at least 1.5 board pixels and two
-    -- screen pixels thick with a dark rim, so no side can fall between
-    -- pixels at any scale or vanish against light dirt
-    if not m.complete then
-      local cx, cy = m.x * 16, 32 + m.y * 16
-      local w = math.max(px * 2, 1.5)
-      local function frame(inset, thick)
-        g.rectangle('fill', cx + inset, cy + inset, 16 - inset * 2, thick)
-        g.rectangle('fill', cx + inset, cy + 16 - inset - thick, 16 - inset * 2, thick)
-        g.rectangle('fill', cx + inset, cy + inset, thick, 16 - inset * 2)
-        g.rectangle('fill', cx + 16 - inset - thick, cy + inset, thick, 16 - inset * 2)
-      end
-      g.setColor(0.1, 0.08, 0.06, 0.85)
-      frame(-px, w + px * 2)
-      local pulse = 0.8 + 0.2 * math.sin(Mi.time * 8)
-      g.setColor(1, 0.97, 0.7, pulse)
-      frame(0, w)
-    end
+    Mi.drawCursor(px)
     -- the strike
     if Mi.swing and Mi.time - Mi.swing.start < 0.3 then
       local frame = (Mi.swing.tool == 'hammer' and 2 or 6) + math.min(3, math.floor((Mi.time - Mi.swing.start) * 14))
@@ -250,6 +245,81 @@ return function(U, A, opts)
     end
     if #pts >= 4 then g.line(pts) end
     g.setLineWidth(1)
+    g.setColor(1, 1, 1)
+  end
+
+  -- the cursor: four solid sides, at least 1.5 board pixels and two
+  -- screen pixels thick with a dark rim, so no side can fall between
+  -- pixels at any scale or vanish against light dirt
+  function Mi.drawCursor(px)
+    local m = Mi.mine
+    if not m.complete then
+      local cx, cy = m.x * 16, 32 + m.y * 16
+      local w = math.max(px * 2, 1.5)
+      local function frame(inset, thick)
+        g.rectangle('fill', cx + inset, cy + inset, 16 - inset * 2, thick)
+        g.rectangle('fill', cx + inset, cy + 16 - inset - thick, 16 - inset * 2, thick)
+        g.rectangle('fill', cx + inset, cy + inset, thick, 16 - inset * 2)
+        g.rectangle('fill', cx + 16 - inset - thick, cy + inset, thick, 16 - inset * 2)
+      end
+      g.setColor(0.1, 0.08, 0.06, 0.85)
+      frame(-px, w + px * 2)
+      local pulse = 0.8 + 0.2 * math.sin(Mi.time * 8)
+      g.setColor(1, 0.97, 0.7, pulse)
+      frame(0, w)
+    end
+    g.setColor(1, 1, 1)
+  end
+
+  -- one of Platinum's animations at its place (ticks of 1/60 s)
+  local function animate(list, seconds, x, y, path, half)
+    if not list then return end
+    local tick = seconds * 60
+    for _, f in ipairs(list) do
+      if tick < f[2] then
+        local im = A.image(path:format(f[1]), true)
+        if im then
+          local k = A.scaleOf(path:format(f[1]))
+          g.draw(im, x + f[3] - half, y + f[4] - half, 0, 1 / k, 1 / k)
+        end
+        return
+      end
+      tick = tick - f[2]
+    end
+  end
+
+  -- Platinum's own sidebar, crack and strikes (src/underground/mining.c).
+  -- The crack comes in from the right, a tile for every eight points.
+  function Mi.drawNative(px)
+    local m, index = Mi.mine, A.index or {}
+    art(m.tool == 'hammer' and 'mining/hammer_on.img' or 'mining/hammer_off.img', TOOL_X, 48)
+    art(m.tool == 'hammer' and 'mining/pick_off.img' or 'mining/pick_on.img', TOOL_X, 120)
+    local left = math.floor(m.integrity / 4) * 4
+    local crack = A.image('mining/crack.img', true)
+    if crack and m.hits > 0 then
+      local k = A.scaleOf('mining/crack.img')
+      local w, h = crack:getDimensions()
+      for i = 0, math.floor((BW - 48 - left - 8) / 8) - 1 do
+        local q = quads['crack' .. i % 3 .. '@' .. k]
+        if not q then
+          q = g.newQuad((2 - i % 3) * 8 * k, 0, 8 * k, 32 * k, w, h)
+          quads['crack' .. i % 3 .. '@' .. k] = q
+        end
+        g.setColor(1, 1, 1)
+        g.draw(crack, q, (25 - i) * 8, 0, 0, 1 / k, 1 / k)
+      end
+      local ends = index.crackEnds and index.crackEnds[6 - (left % 24) / 4 + 1]
+      if ends and ends[1] then animate({ { ends[1][1], 1e9, ends[1][3], ends[1][4] } }, 0, left + 16, 16, 'mining/crack_end_%d.img', 32) end
+    end
+    Mi.drawCursor(px)
+    local s, anims = Mi.swing, index.digAnims
+    if s and anims then
+      local t, x, y = Mi.time - s.start, s.x * 16 + 8, 32 + s.y * 16 + 8
+      g.setColor(1, 1, 1)
+      animate(anims[s.rock and 3 or s.tool == 'hammer' and 5 or 4], t, x, y, 'fx/dig_%d.img', 64)
+      if s.hit then animate(anims[6], t, x, y, 'fx/dig_%d.img', 64) end
+      animate(anims[s.tool == 'hammer' and 2 or 1], t, x, y, 'fx/dig_%d.img', 64)
+    end
     g.setColor(1, 1, 1)
   end
 
@@ -307,7 +377,7 @@ return function(U, A, opts)
     g.rectangle('fill', 0, 0, w, h)
     g.translate(ox, oy)
     g.scale(k, k)
-    Mi.drawBoard(1 / k)
+    Mi.drawBoard(opts.px and opts.px() or 1 / k)
     g.pop()
     if Mi.pages or Mi.confirm then
       g.push('all')

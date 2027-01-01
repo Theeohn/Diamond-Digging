@@ -63,8 +63,8 @@ return function(U,Maps,A,warp)
   local function iconData()
     if kitData==nil then
       kitData=false
-      local bytes=U.mod.read and U.mod:read('assets/miner_kit.png')
-      local ok,src=pcall(function()return love.image.newImageData(love.filesystem.newFileData(bytes,'miner_kit.png'))end)
+      local bytes=U.mod.read and U.mod:read('assets/mining_tools.png')
+      local ok,src=pcall(function()return love.image.newImageData(love.filesystem.newFileData(bytes,'mining_tools.png'))end)
       if ok and src then
         local sw,sh=src:getDimensions()
         local out=love.image.newImageData(24,24)

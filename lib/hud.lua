@@ -29,8 +29,10 @@ return function(U, A)
       g.setColor(1, 0.9, 0.2, 0.95)
       for _, p in pairs(s.spots) do local sx, sy = at(p.x, p.y); g.rectangle('fill', sx, sy, dot, dot) end
     end
-    if full then
+    if full or H.showBase then
       if s.base then local bx, by = at(s.base.x, s.base.y); g.setColor(0.95, 0.78, 0.35); g.rectangle('fill', bx - dot, by - dot, dot * 3, dot * 3) end
+    end
+    if full then
       g.setColor(0.55, 0.85, 1)
       for _, p in pairs(s.buried) do local bx, by = at(p.x, p.y); g.rectangle('fill', bx, by, dot * 2, dot * 2) end
     end

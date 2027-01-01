@@ -10,6 +10,8 @@ local Extract = need("rom/extract")
 local A = {
   state = "missing", done = 0, total = 1, status = nil, message = nil,
   index = nil, images = {},
+  -- HeartGold and SoulSilver also keep Platinum's own models (lib/rom/gen4.lua)
+  gen4 = (tonumber(mod.generation) or 1) >= 4,
 }
 local IMPORT = "platinum"
 local BUDGET = 0.004
@@ -49,7 +51,8 @@ local function loadIndex()
   if not (ok and type(src) == "string") then return nil end
   local chunk = load(src, "=diamond_digging/index", "t", {})
   local okRun, index = pcall(chunk or error)
-  if okRun and type(index) == "table" and index.version == Extract.VERSION then return index end
+  if okRun and type(index) == "table" and index.version == Extract.VERSION
+    and (index.gen4 or not A.gen4) then return index end
 end
 
 -- Is the cache current for the imported dump?  Starts building when not.
@@ -83,7 +86,7 @@ function A.start()
   A.images, A.index = {}, nil
   A.state, A.done, A.total, A.status, A.message = "building", 0, 1, "Opening the dump", nil
   local ctx = {
-    read = reader(), cache = mod.cache, floats = floats, sha1 = sha1, stamp = A.stamp,
+    read = reader(), cache = mod.cache, floats = floats, sha1 = sha1, stamp = A.stamp, gen4 = A.gen4,
     image = function(path, w, h, rgba)
       -- LZ4 keeps the cache small (the art is mostly flat colour) and is
       -- fast to undo at load
@@ -212,6 +215,9 @@ function A.data(path)
   local ok, data = pcall(love.image.newImageData, tonumber(w), tonumber(h), "rgba8", raw)
   return ok and data or nil
 end
+
+-- a cached file as it is (nil when it is not there)
+A.read = read
 
 function A.scaleOf(path) return A.scales[path] or 1 end
 

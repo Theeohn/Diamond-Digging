@@ -8,6 +8,7 @@
 --   list(prompt, rows, back) } for a game whose windows are not Gen 3's;
 --   without it FireRed's own Message, Choice and ListMenu are used.
 -- cb.champion (optional): the visitor's name and lines; Cynthia by default.
+--   With a `rematch` line the visitor battles again after being beaten.
 return function(U, cb)
   local UI = { radar = 0 }
   local CANCEL = 0x7F
@@ -297,6 +298,10 @@ return function(U, cb)
   -- ---------------------------------------------------------- the world
   function UI.cynthia()
     if U.s.cynthiaDefeated then
+      if champion.rematch then
+        UI.ask(champion.rematch, cb.cynthiaBattle, function() UI.say(champion.later) end)
+        return
+      end
       UI.say(champion.defeated)
       return
     end
