@@ -9,6 +9,8 @@
 --   fx/     the pick and hammer effects
 --   ui/     the radar backdrop used for the minimap
 --   npc/    Cynthia's overworld frames and battle picture
+--   g4/     Platinum's own files for HeartGold and SoulSilver, whose engine
+--           draws DS models itself (lib/rom/gen4.lua).  Only built there.
 --
 -- Runs as a coroutine: Extract.run(ctx) yields { done, total, status }
 -- between steps, so the caller can spend a few milliseconds a frame on it.
@@ -23,8 +25,9 @@ local G = need("rom/g2d")
 local Data = need("data")
 local Scale = need("rom/scale")
 local Raster = need("rom/raster")
+local Gen4 = need("rom/gen4")
 
-local Extract = { VERSION = "0.6.1-1" }
+local Extract = { VERSION = "1.0.0-3" }
 
 -- The archives used, with their SHA-1 in Pokemon Platinum (USA), which both
 -- revisions share (pret/pokeplatinum platinum.us/filesys.sha1).
@@ -43,6 +46,7 @@ Extract.FILES = {
   trainers = { "/poketool/trgra/trfgra.narc" },
   people   = { "/data/mmodel/mmodel.narc" },
 }
+for key, spec in pairs(Gen4.FILES) do Extract.FILES[key] = spec end
 
 -- Underground constants from pokeplatinum: map matrix 2 (ugmap), area 2,
 -- and the field light it uses (res/field/lighting/lighting_set_001.json).
@@ -114,7 +118,7 @@ function Extract.run(ctx)
     return arc[key]
   end
 
-  total = #Data.goods + #Data.mining + 6 + 23 + 2
+  total = #Data.goods + #Data.mining + 6 + 23 + 2 + (ctx.gen4 and Gen4.STEPS or 0)
   local cache = ctx.cache
   local function write(path, bytes)
     local ok, err = cache:write(path, bytes)
@@ -254,7 +258,7 @@ function Extract.run(ctx)
   -- the radar backdrop for the minimap
   local radar = archive("radar")
   local rim = G.screen(radar.member(2), G.chars(radar.member(1)), G.palette(radar.member(0)), true)
-  ctx.image("ui/radar.img", rim.w, rim.h, G.rgba(rim))
+  art("ui/radar.img", rim.w, rim.h, G.rgba(rim))
   step("Radar")
 
   -- Cynthia: her battle picture fitted to the 64x64 trainer slot, and her
@@ -293,9 +297,16 @@ function Extract.run(ctx)
   ctx.image("npc/cynthia.img", strip.w, 32, G.rgba(strip))
   step("Cynthia")
 
+  if ctx.gen4 then
+    Gen4.run({ archive = archive, write = write, step = step, image = ctx.image, rom = rom, index = index,
+      art = function(path, img) art(path, img.w, img.h, G.rgba(img)) end,
+      lands = land, area = Extract.AREA, class = Extract.CYNTHIA.class })
+    index.map.land = land
+  end
+
   -- verified: every archive with a known hash matched US Platinum
   local known = 0
-  for _, spec in pairs(Extract.FILES) do if spec[2] then known = known + 1 end end
+  for key, spec in pairs(Extract.FILES) do if spec[2] and arc[key] then known = known + 1 end end
   index.verified = index.checked == known
   index.stamp = ctx.stamp
   write("index.lua", "return " .. serialize(index))
