@@ -3,6 +3,38 @@
 Format: [keep a changelog](https://keepachangelog.com/en/1.1.0/).
 Version headings match `manifest.json`'s `version`.
 
+## [1.0.0] - 2026-12-31
+
+### Added
+- **HeartGold and SoulSilver**, with Platinum's own Underground instead of a
+  redrawn one: its 3D tunnels, Secret Base, decorations, lights, mining board and
+  music, all from the player's Platinum dump. The mod's menus, shops and questions
+  are the game's own windows.
+- With both screens on, mining is on the lower screen, by touch. With one it
+  takes the screen over, by keys, mouse or touch.
+- **Black and White**, the same way: Platinum's tunnels, Secret Base, decorations,
+  mining board, music and the sounds of the dig in Unova's own field and windows.
+  Hikers and Cynthia speak in balloons there, and she fights as Unova draws her.
+- **Every fossil, in all four DS games.** All of them can be dug up, each as likely
+  as the next (Platinum hides half of them by Trainer ID), and the fossil Hikers
+  trade them all. In Black and White that includes the Cover and Plume Fossils.
+- **3D Detail** (the DS games): SMOOTH, SHARP or AS GAME. The tunnels
+  and decorations are drawn at the screen's own resolution; the player, Pokémon
+  and everyone you meet keep their pixels.
+- Cynthia with her League team from Platinum, then her rematch team.
+- Saving in the Underground there keeps the spot you left from in the save file,
+  so it loads without the mod as well.
+
+### Changed
+- **A new Mining Tools icon in every game:** a pickaxe and a hammer, crossed, with a
+  diamond in the middle.
+- Needs gen1recomp 0.4.35 or newer (the mod API of the DS games).
+  Apart from the icon nothing changes in the other 11 games, and your
+  Underground carries over. The first start builds the cache once more.
+
+### Removed
+- `assets/miner_kit.png` (the old icon) and `lib/world3d.lua` (unused since 0.5.0).
+
 ## [0.6.1] - 2026-12-14
 
 ### Fixed

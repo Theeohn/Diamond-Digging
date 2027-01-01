@@ -1,8 +1,8 @@
 # Diamond Digging
 
 The Sinnoh Underground in **Red**, **Blue**, **Yellow**, **Gold**,
-**Silver**, **Crystal**, **FireRed**, **LeafGreen**, **Ruby**, **Sapphire**
-and **Emerald**, for the
+**Silver**, **Crystal**, **FireRed**, **LeafGreen**, **Ruby**, **Sapphire**,
+**Emerald**, **HeartGold**, **SoulSilver**, **Black** and **White**, for the
 [Gen1Recomp Deluxe project](https://github.com/bryanthaboi/gen1recomp). Buy
 the Mining Tools at a PokéMart, use them from the Bag, and dig shining walls
 for spheres, fossils and stones, trade with the Hikers down there, decorate
@@ -13,15 +13,17 @@ the Underground's *layout* from **your own Pokémon Platinum dump** and builds
 it from that game's own cave art (the CAVERN tiles of Mt. Moon and Rock
 Tunnel in Red, Blue and Yellow, Union Cave's in Gold, Silver and Crystal,
 Mt. Moon's in FireRed and LeafGreen, Granite Cave's in Hoenn), so walls, depth, zoom, Free Roam and followers behave as in
-any vanilla cave. The 138 Secret Base goods (flattened to
+any vanilla cave. In **HeartGold, SoulSilver, Black and White** it is Platinum's own
+Underground, in 3D (see below). The 138 Secret Base goods (flattened to
 pictures), the mining board and its buried treasure, the dig effects, the
 radar and Cynthia herself also come from your Platinum dump the first time
 the mod starts. Nothing from the games ships with the mod, and nothing is
-drawn from a ROM you did not import. Cynthia is Cynthia in every Gen 3 game;
+drawn from a ROM you did not import. Cynthia is Cynthia in every Gen 3 game,
+HeartGold, SoulSilver, Black and White;
 Red, Blue, Yellow, Gold, Silver and Crystal can't hold her Sinnoh team, so
 your rival is down there instead.
 
-**Status: 0.6.1.** Needs gen1recomp 0.4.12 or newer. Emerald is marked beta
+**Status: 1.0.0.** Needs gen1recomp 0.4.35 or newer. Emerald is marked beta
 by the engine itself. What's new is in [CHANGELOG.md](CHANGELOG.md).
 
 ## Pairs best with Kanto Gear on a second screen
@@ -57,15 +59,16 @@ lit and collided with like any other NPC.
 
 ## What you need
 
-- gen1recomp 0.4.12 or newer, with Red, Blue, Yellow, Gold, Silver, Crystal,
-  FireRed, LeafGreen, Ruby, Sapphire or Emerald imported.
+- gen1recomp 0.4.35 or newer, with Red, Blue, Yellow, Gold, Silver, Crystal,
+  FireRed, LeafGreen, Ruby, Sapphire, Emerald, HeartGold, SoulSilver, Black
+  or White imported.
 - A Pokémon Platinum `.nds` dump. US Platinum (either revision) is checked
   file by file against the known dump; other regions are used as they are.
 
 ## Install
 
 1. In the game's launcher, use **Import mod .zip** (or drag
-   `diamond_digging-0.6.1.zip` onto the game window). Or unzip it into a
+   `diamond_digging-1.0.0.zip` onto the game window). Or unzip it into a
    `diamond_digging` folder inside the game's `mods` folder.
 2. The mod asks for **Pokemon Platinum (.nds)** in its imports. Pick your
    dump. The launcher copies it into the mod's own `baseroms/` folder.
@@ -82,15 +85,15 @@ you import a different dump or install a new version.
 The launcher's **Check for updates** reads this repository's GitHub
 **Releases** (`github` in `manifest.json`), not its files or tags. For it to
 offer a new version, the repository needs a published (not draft) Release
-whose tag is the version (`0.6.1` or `v0.6.1`) with the mod's zip attached,
+whose tag is the version (`1.0.0` or `v1.0.0`) with the mod's zip attached,
 named `diamond_digging-<version>.zip` (the zip with `manifest.json` at its
 root, not the source zip and not GitHub's automatic "Source code" archive).
 The launcher takes the most recently *created* non-pre-release release as the
 newest, so publish releases in version order. It caches answers for six hours;
 Check for updates forces a fresh look. Your Platinum dump in `baseroms/` is
-kept through an update. The first start after 0.6.1 rebuilds the cache once
-(the decorations are drawn bigger). In the source repository, delete
-`lib/world3d.lua` if it is still there: 0.5.0 removed it.
+kept through an update. The first start after 1.0.0 rebuilds the cache once.
+In the source repository, delete `lib/world3d.lua` and `assets/miner_kit.png`
+if they are still there: neither is used any more.
 
 Coming from 0.4.0 or from Diamond Underground - FireRed (0.3.x): your
 Underground progress and the key item carry over (the old key item becomes
@@ -180,12 +183,45 @@ joined by the game's own map connections: walking from one piece into the
 next is a seamless crossing, as from a route into a town, and the sign reads
 UNDERGROUND. SELECT runs the radar.
 
+### HeartGold, SoulSilver, Black and White
+
+Here the Underground isn't redrawn: it is Platinum's own, read from your dump.
+
+- **Platinum's 3D tunnels, Secret Base and decorations**, lit as they are
+  there, with its mining board, its crack, hammer and pick, and its music for
+  the Underground and for Cynthia.
+- **Sharper than the DS.** The tunnels and decorations are drawn at your
+  screen's own resolution with smooth edges. The player, your Pokémon, the
+  Hikers and Cynthia keep every one of their pixels. **3D Detail** sets how far
+  it goes.
+- **Two screens:** with both screens on, you dig on the lower one by touch, as
+  on the DS. With one screen the board takes it over, by keys, mouse or touch.
+- **Bag → KEY ITEMS → Mining Tools → USE**, or register them to the Y button
+  (HeartGold and SoulSilver). Down there, **START → TOOLS** has the kit, and **SELECT** runs the radar (in
+  your base it opens the kit).
+- **Saving down there is safe.** The save file itself says you're at the spot
+  you left from, so it loads without the mod too; with it, you carry on below.
+- **Cynthia** brings her own team from Platinum's League, and after a win her
+  stronger rematch team.
+- **Every fossil can be dug up, and every one is as likely as the next.**
+  Platinum hides half of them from you by your Trainer ID; here you can find
+  them all: Helix, Dome, Old Amber, Root, Claw, Skull and Armor, and in Black and
+  White the **Cover and Plume Fossils** too, with the pictures your own game has
+  of them. The fossil Hikers trade the same list.
+- Text, lists and questions are the game's own windows. In Black and White the
+  Hikers and Cynthia speak in balloons, as everybody there does, and Cynthia
+  fights as Unova draws her.
+- In Black and White the sounds of the dig are Platinum's as well, and the Mining
+  Tools never go into the game's own item list: they are kept with the mod's data
+  in the save, so the save is fine without the mod.
+
 ### Options
 
 | Option | |
 | --- | --- |
 | Radar Map | the radar in the corner |
-| Gear Screen | mining on Kanto Gear's second display |
+| Gear Screen | mining on Kanto Gear's second display (Gen 1 to 3) |
+| 3D Detail | HeartGold, SoulSilver, Black and White. **SMOOTH**: full resolution, smooth edges, cleaned-up textures. SHARP: the same, but textures keep their pixels. AS GAME: like the rest of the game, and the lightest |
 
 ## Differences from Platinum
 
@@ -196,10 +232,12 @@ This recreates the Underground's play; it isn't the DS game's own code.
   picker.
 - The Underground is drawn as a cave of the game you play, not as Platinum's
   3D tunnels: the layout is Platinum's, the walls and floors are the game's.
+  (Not in HeartGold, SoulSilver, Black and White, which show Platinum's own.)
 - Secret Base goods are flat pictures made from Platinum's models; tall ones
   block only their footprint and you walk behind them. Small ones (dolls,
   cushions, tools) are drawn up to twice the DS size so they fill their cell.
-- Music and sounds are the played game's.
+- Music and sounds are the played game's (HeartGold and SoulSilver: the music is
+  Platinum's; Black and White: the music and the sounds).
 - Trader prices, stock and sphere growth are this mod's own numbers.
 
 ## How it works
@@ -215,6 +253,7 @@ opens the card's file table and the archives it needs:
 | `data/ug_parts.narc`, `ug_fossil.narc`, `ug_anim.narc` | buried objects, the mining board, dig effects |
 | `itemtool/itemdata/item_icon.narc` | the Bag icons of finds the Underground never had (Nugget, Rare Candy, herbs, held items) |
 | `data/underg_radar.narc` | the radar backdrop |
+| `land_data.narc`, its map textures and lights, `pl_sound_data.sdat`, `poketool/trainer/` | the DS games only: the tunnels and base as models, two songs, the sounds of the dig, Cynthia's teams |
 | `poketool/trgra/trfgra.narc`, `data/mmodel/mmodel.narc` | Cynthia's battle picture and overworld frames |
 
 Each good's 3D model (NSBMD) is rendered once, in software
@@ -249,6 +288,23 @@ on TILESET_CAVE, giving each new block its four collision bytes; the base's
 door is a block of the cave's own exit tiles (Gen 2) or of the overworld
 cave mouth's tiles added to the tileset picture (Gen 1).
 
+HeartGold and SoulSilver (`lib/g4/`) use the same 3D formats as Platinum, so the
+Underground's maps, models, lights and songs are kept as they are in the dump,
+in the mod's cache, and handed to the game's own field as two more maps
+(`lib/g4/ground.lua`). `lib/g4/hd.lua` is the sharper drawing, `lib/g4/sound.lua`
+the music, `lib/g4/cynthia.lua` her teams. Every hook into the engine is undone
+when the game ends.
+
+Black and White (`lib/g5/`) keep their maps in a different shape, so there each
+piece of the Underground is repacked as one of Unova's own map blocks, with
+Platinum's model in it, before the game gets it. The rest is the same idea:
+`ground.lua`, `hd.lua`, `sound.lua`, `cynthia.lua`. `lib/fossils.lua` sets the odds
+of the fossils in the four DS games.
+
+`lib/native.lua`: the DS games need mod API 3, which also changes what
+a mod is given in the older games. This hands the older games' code what it has
+always had.
+
 ## Testing
 
 From a gen1recomp checkout, with the mod at `mods/diamond_digging`:
@@ -257,7 +313,7 @@ From a gen1recomp checkout, with the mod at `mods/diamond_digging`:
 luajit mods/diamond_digging/tests/run.lua
 ```
 
-It checks the readers, then boots the mod on all eleven games through the
+It checks the readers, then boots the mod on the eleven older games through the
 engine's own mod loader and sandbox (key item, maps). With `DD_GEN1_DATA` set
 to a Red import's `data/generated` folder it also learns and dresses the
 Gen 1 cave. With a

@@ -1,12 +1,14 @@
 -- Sharing metadata.  Read by tooling and the manager detail pane; never by
 -- the loader's merge.
 return {
-  summary = "The Sinnoh Underground in Red, Blue, Yellow, Gold, Silver, Crystal, FireRed, LeafGreen, Ruby, Sapphire and Emerald: a real cave of the game you are playing, laid out from your own Pokemon Platinum dump.",
+  summary = "The Sinnoh Underground in Red, Blue, Yellow, Gold, Silver, Crystal, FireRed, LeafGreen, Ruby, Sapphire, Emerald, HeartGold, SoulSilver, Black and White: a real cave of the game you are playing, laid out from your own Pokemon Platinum dump (and in the four DS games, Platinum's own in 3D).",
   author = "Theeohn",
   contact = "",
   tags = { "underground", "mining", "secret-base", "sinnoh", "platinum", "gameplay" },
   differences = {
     added = {
+      "HeartGold, SoulSilver, Black and White: every fossil the game has can be dug up and traded for, each as likely as the next (in Black and White with the Cover and Plume Fossils)",
+      "HeartGold, SoulSilver, Black and White: Platinum's own 3D tunnels, Secret Base, decorations, mining board, music and Cynthia's teams from the player's dump, mining by touch on the lower screen, and a 3D Detail option that sharpens the tunnels but never the characters",
       "Mining Tools: a key item any PokeMart sells for 500 whenever your Bag doesn't hold them; using them saves and takes you to the Underground, and the kit's LEAVE (START -> MINING TOOLS, or START -> MINING in Gen 1 and 2) brings you back where you left",
       "Kanto Gear on a second display (every supported game): the mining board moves there and is played by touch",
       "mining: shining walls, a pick and a hammer, a wall that collapses, and buried spheres, fossils, evolution stones, Nuggets, Rare Candies, herbs, held items and more: only what the game you play has (plus what WoobleDex adds)",
@@ -17,13 +19,13 @@ return {
     changed = {
       "the Underground's layout, the Secret Base goods (as flat pictures), the mining art and Cynthia come from the player's own Pokemon Platinum dump (a required import), built into the mod's cache on first start; the caves are drawn with the played game's own cave art",
       "the Underground and Secret Base are real cave maps of the game: zoom, Free Roam, followers and sprite or tileset mods work there",
-      "Red, Blue, Yellow, Gold, Silver, Crystal, Ruby, Sapphire and Emerald are supported alongside FireRed and LeafGreen",
+      "works in all 11 games of Gen 1 to 3, and in HeartGold, SoulSilver, Black and White",
       "in Gold, Silver and Crystal the Underground is 32x32-cell pieces joined by the game's own map connections (Gen 2 draws each map as one picture)",
       "in the Game Boy games the halls are three cells across and the decorations keep their own colours, sized against the trainer",
     },
     known = {
       "single player only: no flags, ranks or other players",
-      "music and sounds are the played game's",
+      "music and sounds are the played game's (HeartGold and SoulSilver: Platinum's music; Black and White: its sounds too)",
       "the Underground's regions are reached from a picker in the Mining Tools",
     },
   },
@@ -34,5 +36,5 @@ return {
     { who = "AverageConsumer", for_ = "Kanto Gear's store module interface (https://github.com/AverageConsumer/kanto-gear)" },
     { who = "BOIS CLUB GAMES, LLC", for_ = "the Pokemon Gen 1 Recompilation Project this is built for (https://github.com/bryanthaboi/gen1recomp)" },
   },
-  compat = { engine = "0.0.0-dev || >=0.4.12 <3.0.0", modApi = 2, games = { "red", "blue", "yellow", "gold", "silver", "crystal", "firered", "leafgreen", "ruby", "sapphire", "emerald" } },
+  compat = { engine = "0.0.0-dev || >=0.4.35 <3.0.0", modApi = 3, games = { "red", "blue", "yellow", "gold", "silver", "crystal", "firered", "leafgreen", "ruby", "sapphire", "emerald", "heartgold", "soulsilver", "black", "white" } },
 }

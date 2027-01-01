@@ -1,6 +1,6 @@
 -- Diamond Digging: the Sinnoh Underground in Red, Blue, Yellow, Gold,
--- Silver, Crystal, FireRed, LeafGreen, Ruby, Sapphire and Emerald, for the
--- Gen1Recomp Deluxe project.
+-- Silver, Crystal, FireRed, LeafGreen, Ruby, Sapphire, Emerald, HeartGold,
+-- SoulSilver, Black and White, for the Gen1Recomp Deluxe project.
 --
 -- Buy Mining Tools once at a PokeMart, use them from the Bag, and the game
 -- saves and takes you down; leaving brings you back where you were.  The
@@ -13,7 +13,8 @@
 -- runs its text boxes and menus; this mod lays Platinum's tunnels out in
 -- the played game's own cave tiles and adds the Underground's rules.
 -- This file wires Gen 3; Red, Blue and Yellow are wired in lib/g1/main.lua,
--- Gold, Silver and Crystal in lib/g2/main.lua.
+-- Gold, Silver and Crystal in lib/g2/main.lua, HeartGold and SoulSilver (where
+-- the Underground is Platinum's own, in 3D) in lib/g4/main.lua.
 --
 -- Layout:
 --   lib/data.lua         goods, buried objects and their numbers (no art)
@@ -32,6 +33,11 @@
 --   lib/cynthia.lua      Cynthia's battle
 --   lib/g1/              Red, Blue and Yellow: their caves, field objects and wiring
 --   lib/g2/              Gold, Silver and Crystal's wiring (with lib/g1's cave and objects)
+--   lib/g4/              HeartGold and SoulSilver: Platinum's own tunnels, room,
+--                        decorations, people, music and battle, drawn smoothly
+--   lib/g5/              Black and White: the same in Unova's field
+--   lib/fossils.lua      the DS games: every fossil, each as likely
+--   lib/native.lua       the engine's own hooks for Gen 1 to 3 under API 3
 local mod = ...
 
 -- ------- modules: mod:read + load (a mod folder is not on package.path)
@@ -48,6 +54,9 @@ local function need(name)
   return modules[name]
 end
 
+-- the DS games need API 3; Gen 1 to 3 keep the handles they had
+mod = need("native")
+
 local A = need("assets")
 local U = need("core").new(mod, need("data"))
 A.check()
@@ -62,6 +71,14 @@ do
   end
   if version and GameVersion.generation(version) == 2 then
     need("g2/main")(U, A, mod, need)
+    return
+  end
+  if version and GameVersion.generation(version) == 4 then
+    need("g4/main")(U, A, mod, need)
+    return
+  end
+  if version and GameVersion.generation(version) == 5 then
+    need("g5/main")(U, A, mod, need)
     return
   end
 end
